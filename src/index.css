@@ -11,6 +11,8 @@
   --folk: 112 142 104;      /* salvia: Folk romagnolo */
   --folk-dark: 88 116 82;
   --folk-soft: 236 242 233;
+  --brand-light: 79 125 140;
+  --folk-light: 112 142 104;
   --ink: 40 48 52;
   --muted: 90 90 110;
   --surface: 255 255 255;
@@ -34,7 +36,36 @@ input, select, textarea { font-size: 1rem; }
 }
 .warn-tile { background: rgb(var(--warn-soft)); color: rgb(var(--warn)); border-color: rgb(var(--warn) / .3); }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
-[data-section='folk'] { --brand: var(--folk); --brand-dark: var(--folk-dark); --brand-soft: var(--folk-soft); }
+[data-section='folk'] { --brand: var(--folk); --brand-dark: var(--folk-dark); --brand-soft: var(--folk-soft); --brand-light: var(--folk-light); }
+
+/* ===== MODALITÀ SCURA (Account → Aspetto) ===== */
+html.dark {
+  color-scheme: dark;
+  --brand-soft: 36 54 60;   --brand-light: 140 190 205;
+  --folk-soft: 42 54 40;    --folk-light: 165 198 155;
+  --ink: 226 230 232; --muted: 150 160 166; --surface: 30 36 40; --page: 18 22 25;
+  --warn: 222 180 110; --warn-soft: 58 48 30;
+}
+html.dark .text-brand { color: rgb(var(--brand-light)); }
+html.dark .bg-white, html.dark .input { background-color: rgb(42 50 55); }
+html.dark .bg-white.shadow { background-color: rgb(72 86 92); }
+html.dark .input { border-color: rgb(255 255 255 / .14); }
+html.dark .card { border-color: rgb(255 255 255 / .06); }
+html.dark .bg-black\/5 { background-color: rgb(255 255 255 / .07); }
+html.dark .hover\:bg-black\/5:hover, html.dark .hover\:bg-black\/10:hover { background-color: rgb(255 255 255 / .12); }
+html.dark .border-black\/5 { border-color: rgb(255 255 255 / .07); }
+html.dark .border-black\/10, html.dark .border-black\/15 { border-color: rgb(255 255 255 / .14); }
+html.dark .divide-black\/5 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(255 255 255 / .07); }
+html.dark .bg-ink { background-color: rgb(8 11 13); border: 1px solid rgb(255 255 255 / .08); }
+html.dark .bg-red-50, html.dark .hover\:bg-red-50:hover { background-color: rgb(110 40 40 / .35); }
+html.dark .bg-red-100, html.dark .hover\:bg-red-100:hover { background-color: rgb(120 40 40 / .5); }
+html.dark .text-red-600, html.dark .text-red-700, html.dark .text-red-800 { color: rgb(250 160 160); }
+html.dark .bg-emerald-50, html.dark .bg-emerald-50\/60 { background-color: rgb(40 90 65 / .35); }
+html.dark .bg-emerald-100 { background-color: rgb(40 95 70 / .55); }
+html.dark .text-emerald-700, html.dark .text-emerald-800 { color: rgb(140 215 175); }
+html.dark .bg-amber-50 { background-color: rgb(90 70 25 / .4); }
+html.dark .text-amber-600, html.dark .text-amber-700, html.dark .text-amber-900 { color: rgb(240 200 125); }
+html.dark .text-sky-700 { color: rgb(135 195 235); }
 
 /* Safari iOS/iPadOS: i campi data non devono uscire dalla colonna né collassare quando sono vuoti */
 input[type='date'] {

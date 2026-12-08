@@ -3,7 +3,8 @@ import { supabase, isDemo } from '../lib/supabase'
 import { toast } from '../components/ui'
 import { useStore } from '../lib/store'
 import { api } from '../lib'
-import { Confirm, Sheet } from '../components/ui'
+import { Confirm, Segmented, Sheet } from '../components/ui'
+import { getTheme, setTheme, type Theme } from '../lib/theme'
 import { fmtDate, nextSeasonLabel, todayISO } from '../lib/format'
 
 export default function Settings() {
@@ -31,6 +32,7 @@ export default function Settings() {
     try { await api.addSeason({ label: next, start_date: newDate }); await refresh(); toast(newDate <= todayISO() ? `Stagione ${next} iniziata: tessere azzerate` : `Stagione ${next} programmata dal ${fmtDate(newDate)}`) }
     catch (e) { toast('Errore: ' + (e as Error).message, true) }
   }
+  const [theme, setThemeState] = useState<Theme>(getTheme())
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -47,6 +49,11 @@ export default function Settings() {
       <section className="card p-4 space-y-1">
         <p className="text-muted text-sm font-semibold">Accesso come</p>
         <p className="font-bold text-lg break-all">{isDemo ? 'Modalità prova' : email}</p>
+      </section>
+      <section className="card p-4 space-y-3">
+        <h2 className="text-lg font-bold">Aspetto</h2>
+        <Segmented value={theme} onChange={(t: Theme) => { setThemeState(t); setTheme(t) }} options={[{ value: 'light', label: 'Chiaro' }, { value: 'dark', label: 'Scuro' }, { value: 'auto', label: 'Automatico' }]} />
+        <p className="text-sm text-muted">"Automatico" segue l'impostazione del telefono o del tablet.</p>
       </section>
       <section className="card p-4 space-y-3">
         <h2 className="text-lg font-bold">Stagione sportiva</h2>

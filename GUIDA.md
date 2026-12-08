@@ -29,7 +29,8 @@ Scegli un giorno o un periodo: vedi i movimenti (pacchetti, ingressi singoli, qu
 
 ## Account
 - Cambia password, esci.
+- **Aspetto**: Chiaro, Scuro (modalità scura) o Automatico (segue il telefono). La scelta vale per il dispositivo che stai usando.
 - **Stagione sportiva**: a fine stagione scegli la data di inizio della nuova e premi **Azzera le tessere** (serve la password). Da quella data tutti risultano non tesserati; lo storico resta.
 
 ## Colori e font
-Si cambiano nel blocco TEMA di `src/index.css`.
+Si cambiano nel blocco TEMA di `src/index.css` (sotto c'è anche il blocco MODALITÀ SCURA).
