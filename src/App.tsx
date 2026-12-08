@@ -13,6 +13,7 @@ import Students from './pages/Students'
 import StudentDetail from './pages/StudentDetail'
 import Summary from './pages/Summary'
 import Settings from './pages/Settings'
+import Accounting from './pages/Accounting'
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(isDemo ? ({} as Session) : undefined)
@@ -32,6 +33,7 @@ export default function App() {
         <StoreProvider>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/contabilita" element={<Accounting />} />
             <Route element={<Layout />}>
               <Route path="/:section/allenamenti" element={<Trainings />} />
               <Route path="/:section/allenamenti/:id" element={<TrainingDetail />} />

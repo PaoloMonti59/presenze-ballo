@@ -56,3 +56,4 @@ export interface AttendanceWithTraining extends Attendance { training: Training 
 export interface TrainingWithAtt extends Training { attendances: Attendance[] }
 export interface PackageWithStudent extends Package { student_name: string }
 export interface Season { label: string; start_date: string }
+export interface Tx { id: string; date: string; student_name: string; kind: 'pacchetto' | 'singolo' | 'quota'; section: Section | null; method: Method | null; amount: number; detail: string }

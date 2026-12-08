@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Api } from './api'
-import type { Student, Training } from './types'
+import type { Student, Training, Tx } from './types'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -55,6 +55,14 @@ export function supabaseApi(): Api {
       const rows = await all((a, b) => sb.from('packages').select('*, student:students(name)').eq('section', section).gte('purchased_on', from).lte('purchased_on', to).order('purchased_on').range(a, b))
       return (rows as any[]).map(r => ({ ...r, student_name: r.student?.name ?? '' }))
     },
+    transactionsInRange: async (from, to) => {
+      const [singles, pkgs, quotas] = await Promise.all([
+        all((a, b) => sb.from('attendances').select('*, training:trainings!inner(date,section,slot), student:students(name)').eq('kind', 'singolo').gte('training.date', from).lte('training.date', to).range(a, b)),
+        all((a, b) => sb.from('packages').select('*, student:students(name)').gte('purchased_on', from).lte('purchased_on', to).range(a, b)),
+        all((a, b) => sb.from('memberships').select('*, student:students(name)').eq('quota_paid', true).gte('quota_date', from).lte('quota_date', to).range(a, b)),
+      ])
+      return buildTx(singles as any[], pkgs as any[], quotas as any[])
+    },
     listSeasons: async () => {
       const r = await sb.from('seasons').select('*').order('start_date')
       if (r.error) return []
@@ -68,4 +76,14 @@ export function supabaseApi(): Api {
       return (rows as any[]).map(r => ({ ...r, student_name: r.student?.name ?? '' }))
     },
   }
+}
+
+export function buildTx(singles: any[], pkgs: any[], quotas: any[]): Tx[] {
+  const slot: Record<string, string> = { mattina: 'mattina', pomeriggio: 'pomeriggio', sera: 'sera' }
+  const out: Tx[] = [
+    ...singles.map(a => ({ id: 'a' + a.id, date: a.training.date, student_name: a.student?.name ?? '', kind: 'singolo' as const, section: a.training.section, method: a.method, amount: Number(a.amount), detail: `Ingresso singolo (${slot[a.training.slot] ?? ''})` })),
+    ...pkgs.map(p => ({ id: 'p' + p.id, date: p.purchased_on, student_name: p.student?.name ?? '', kind: 'pacchetto' as const, section: p.section, method: p.method, amount: Number(p.price), detail: `Pacchetto ${p.size} ingressi` })),
+    ...quotas.map(m => ({ id: 'q' + m.student_id + m.season, date: m.quota_date, student_name: m.student?.name ?? '', kind: 'quota' as const, section: null, method: m.quota_method ?? 'contanti', amount: Number(m.quota_amount ?? 0), detail: `Quota associativa ${m.season}` })),
+  ]
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.student_name.localeCompare(b.student_name))
 }

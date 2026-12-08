@@ -62,7 +62,16 @@ export default function Home() {
             </div>
           )
         })}
+        <Link to="/contabilita" className="card flex items-center gap-4 p-5 bg-ink text-white border-0">
+          <IEuroBig />
+          <div className="flex-1"><h2 className="text-2xl font-extrabold">Contabilità</h2><p className="opacity-80">Estratto conto, incassi contanti e carta</p></div>
+          <IRight width={28} height={28} />
+        </Link>
       </div>
     </div>
   )
+}
+
+function IEuroBig() {
+  return <span className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center text-2xl font-extrabold">€</span>
 }

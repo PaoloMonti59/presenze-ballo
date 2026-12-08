@@ -1,4 +1,4 @@
-import type { Season, Student, Membership, Package, Training, Attendance, Balance, Section, AttendanceWithTraining, TrainingWithAtt, PackageWithStudent } from './types'
+import type { Tx, Season, Student, Membership, Package, Training, Attendance, Balance, Section, AttendanceWithTraining, TrainingWithAtt, PackageWithStudent } from './types'
 
 export interface Api {
   listStudents(): Promise<Student[]>
@@ -21,6 +21,7 @@ export interface Api {
   studentHistory(studentId: string): Promise<AttendanceWithTraining[]>
   trainingsWithAttendances(section: Section, from: string, to: string): Promise<TrainingWithAtt[]>
   packagesInRange(section: Section, from: string, to: string): Promise<PackageWithStudent[]>
+  transactionsInRange(from: string, to: string): Promise<Tx[]>
   listSeasons(): Promise<Season[]>
   addSeason(s: Season): Promise<void>
   deleteSeason(label: string): Promise<void>
