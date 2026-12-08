@@ -8,7 +8,7 @@ import { ICalendar, IUsers, IAlert, IRight, ISettings } from '../components/Icon
 import { Spinner } from '../components/ui'
 
 export default function Home() {
-  const { students, loading, remaining, hasPackages, warnings } = useStore()
+  const { students, loading, remaining, hasPackages, warnings, memberships } = useStore()
   const [today, setToday] = useState<Record<Section, Training[]>>({ bg: [], folk: [] })
   useEffect(() => {
     const t = todayISO()
@@ -16,7 +16,7 @@ export default function Home() {
   }, [])
   if (loading) return <Spinner />
   const stats = (s: Section) => {
-    const list = students.filter(x => x.active && x.sections.includes(s))
+    const list = students.filter(x => x.sections.includes(s) && !!memberships.get(x.id)?.quota_paid)
     return { n: list.length, out: list.filter(x => !hasPackages(x.id, s) || remaining(x.id, s) <= 0).length, warn: list.filter(x => warnings(x).length).length }
   }
   return (
@@ -39,7 +39,7 @@ export default function Home() {
                   <h2 className="text-2xl font-extrabold">{sectionLabel[s]}</h2>
                   <IRight width={28} height={28} />
                 </div>
-                <p className="opacity-90 mt-1">{st.n} corsisti attivi</p>
+                <p className="opacity-90 mt-1">{st.n} tesserati</p>
               </Link>
               <div className="p-4 space-y-3">
                 {today[s].length > 0 ? today[s].map(t => (
@@ -50,11 +50,11 @@ export default function Home() {
                   <Link to={`/${s}/allenamenti?nuovo=1`} className="flex items-center gap-3 p-3 rounded-xl bg-black/5 font-semibold"><ICalendar className="shrink-0" /> Nessun allenamento oggi<span className="ml-auto text-brand whitespace-nowrap">Crea</span><IRight className="shrink-0" /></Link>
                 )}
                 <div className="grid grid-cols-2 gap-3">
-                  <Link to={`/${s}/corsisti?filtro=esauriti`} className="rounded-xl p-3 bg-red-50 text-red-700">
-                    <div className="text-2xl font-extrabold">{st.out}</div><div className="text-sm font-semibold">senza ingressi</div>
+                  <Link to={`/${s}/corsisti?filtro=esauriti`} onClick={() => localStorage.setItem('scope', 'tesserati')} className="rounded-xl p-3 bg-red-50 text-red-700">
+                    <div className="text-2xl font-extrabold">{st.out}</div><div className="text-sm font-semibold">tesserati senza ingressi</div>
                   </Link>
-                  <Link to={`/${s}/corsisti?filtro=avvisi`} className="rounded-xl p-3 bg-amber-50 text-amber-800">
-                    <div className="text-2xl font-extrabold flex items-center gap-1"><IAlert width={20} />{st.warn}</div><div className="text-sm font-semibold">certificato / quota</div>
+                  <Link to={`/${s}/corsisti?filtro=avvisi`} onClick={() => localStorage.setItem('scope', 'tesserati')} className="rounded-xl p-3 bg-amber-50 text-amber-800">
+                    <div className="text-2xl font-extrabold flex items-center gap-1"><IAlert width={20} />{st.warn}</div><div className="text-sm font-semibold">tesserati con avvisi</div>
                   </Link>
                 </div>
                 <Link to={`/${s}/corsisti`} className="flex items-center gap-2 text-muted font-semibold px-1"><IUsers width={20} /> Gestisci corsisti</Link>
