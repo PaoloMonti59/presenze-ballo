@@ -9,7 +9,7 @@ import { fmtDate, nextSeasonLabel, todayISO } from '../lib/format'
 
 export default function Settings() {
   const { season, seasonStart, upcoming, refresh, memberships } = useStore()
-  const [newDate, setNewDate] = useState(todayISO())
+  const [newDate, setNewDate] = useState('')
   const [ask, setAsk] = useState(false)
   const [cancel, setCancel] = useState(false)
   const [checkPw, setCheckPw] = useState('')
@@ -29,7 +29,7 @@ export default function Settings() {
   const next = nextSeasonLabel(upcoming?.label ?? season)
   const nTess = [...memberships.values()].filter(m => m.quota_paid).length
   async function startSeason() {
-    try { await api.addSeason({ label: next, start_date: newDate }); await refresh(); toast(newDate <= todayISO() ? `Stagione ${next} iniziata: tessere azzerate` : `Stagione ${next} programmata dal ${fmtDate(newDate)}`) }
+    try { await api.addSeason({ label: next, start_date: newDate }); await refresh(); setNewDate(''); toast(newDate <= todayISO() ? `Stagione ${next} iniziata: tessere azzerate` : `Stagione ${next} programmata dal ${fmtDate(newDate)}`) }
     catch (e) { toast('Errore: ' + (e as Error).message, true) }
   }
   const [theme, setThemeState] = useState<Theme>(getTheme())
@@ -65,9 +65,11 @@ export default function Settings() {
           </div>
         ) : (
           <>
+            <p className="rounded-xl bg-black/5 p-3 font-semibold">Nessun azzeramento delle tessere in programma.</p>
             <p className="text-muted">Quando la stagione è finita, scegli la data di inizio della nuova: da quel giorno tutti risulteranno <b>non tesserati</b> e andrà rispuntata la quota associativa. Lo storico delle quote pagate resta salvato.</p>
             <div><label className="label" htmlFor="sdate">Inizio stagione {next}</label>
-              <input id="sdate" type="date" className="input" min={seasonStart ?? undefined} value={newDate} onChange={e => setNewDate(e.target.value)} /></div>
+              <input id="sdate" type="date" className="input" min={seasonStart ?? undefined} value={newDate} onChange={e => setNewDate(e.target.value)} />
+              {!newDate && <p className="text-sm text-muted mt-1">Scegli la data: finché non premi "Azzera le tessere" e confermi, non cambia nulla.</p>}</div>
             <button className="btn-danger w-full" disabled={!newDate || (!!seasonStart && newDate <= seasonStart)} onClick={() => setAsk(true)}>Azzera le tessere</button>
           </>
         )}
