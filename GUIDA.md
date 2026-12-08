@@ -3,7 +3,7 @@
 Apri https://paolomonti59.github.io/presenze-ballo/ ed entra con email e password. Su iPhone, da Safari: Condividi → Aggiungi alla schermata Home.
 
 ## Home
-Due riquadri, **Balli di gruppo** (viola) e **Folk romagnolo** (arancione), con gli allenamenti di oggi, i tesserati senza ingressi e quelli con avvisi. In fondo c'è **Contabilità**.
+Titolo **Gestione tesserati**. Per **Balli di gruppo** (viola) e **Folk romagnolo** (arancione) ci sono 5 riquadri: Gestione corsisti, numero di Tesserati, numero di Avvisi, Allenamenti svolti nella stagione e Avvia allenamento. Sotto, gli allenamenti di oggi con il tasto **Presenze**. In fondo c'è **Contabilità**.
 
 ## Allenamenti e presenze
 1. Sezione → **Allenamenti** → **Nuovo**: scegli data e fascia (mattina, pomeriggio, sera).

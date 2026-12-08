@@ -67,7 +67,7 @@ export default function Trainings() {
   const Row = ({ t, big }: { t: Training; big?: boolean }) => (
     <Link to={`/${section}/allenamenti/${t.id}`} className={`card flex items-center gap-3 px-4 ${big ? 'py-5 border-2 border-brand' : 'py-3'}`}>
       <div className="flex-1 min-w-0">
-        <div className={`font-bold ${big ? 'text-xl' : ''}`}>{slotLabel[t.slot]}{big && ' · oggi'}</div>
+        <div className={`font-bold ${big ? 'text-xl' : ''}`}>{slotLabel[t.slot]}</div>
         {t.notes && <div className="text-muted text-sm truncate">{t.notes}</div>}
       </div>
       <span className="chip bg-brand-soft text-brand">{counts[t.id] ?? 0} presenti</span>
