@@ -39,7 +39,14 @@ export default function StudentDetail() {
     <div className="space-y-5 max-w-2xl mx-auto">
       <div className="flex items-center gap-2">
         <button onClick={back} className="p-2 -ml-2 rounded-xl hover:bg-black/5" aria-label="Indietro"><IBack /></button>
-        <h1 className="flex-1 text-2xl font-extrabold leading-tight">{isNew ? 'Nuovo corsista' : student!.name}</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl font-extrabold leading-tight">{isNew ? 'Nuovo corsista' : student!.name}</h1>
+          {student && <div className="flex flex-wrap gap-1.5 mt-1">
+            {memberships.get(student.id)?.quota_paid ? <span className="chip bg-emerald-600 text-white">TESSERATO</span> : <span className="chip bg-red-100 text-red-700">NON TESSERATO</span>}
+            {certStatus(student.cert_expiry) === 'expired' && <span className="chip bg-red-600 text-white">CERTIFICATO SCADUTO</span>}
+            {certStatus(student.cert_expiry) === 'soon' && <span className="chip bg-amber-400 text-amber-950">CERTIFICATO IN SCADENZA</span>}
+          </div>}
+        </div>
         {student?.phone && <a href={`tel:${student.phone.replace(/[^\d+]/g, '')}`} className="btn-ghost px-3" aria-label="Chiama"><IPhone width={20} /></a>}
       </div>
 
@@ -80,6 +87,8 @@ export default function StudentDetail() {
 
       {student && <SeasonForm key={student.id + season} studentId={student.id} season={season} current={memberships.get(student.id)} certExpiry={student.cert_expiry}
         onSaved={refresh} onCert={async cert => { const s = await api.saveStudent({ ...student, cert_expiry: cert }); setStudent(s); await refresh() }} />}
+
+      {student && <Payments packages={packages} history={history} membership={memberships.get(student.id)} />}
 
       {student && (
         <section className="card p-4">
@@ -178,36 +187,70 @@ function SeasonForm({ studentId, season, current, certExpiry, onSaved, onCert }:
     } catch (e) { toast('Errore: ' + (e as Error).message, true) } finally { setBusy(false) }
   }
   const cs = certStatus(cert || null)
-  const Toggle = ({ k, label }: { k: 'quota_paid' | 'iscrizione' | 'privacy'; label: string }) => (
-    <label className={`flex items-center gap-3 rounded-xl border-2 px-3 min-h-[52px] font-semibold cursor-pointer ${m[k] ? 'border-emerald-500 bg-emerald-50' : 'border-black/10'}`}>
-      <input type="checkbox" className="w-5 h-5" checked={m[k]} onChange={e => setM({ ...m, [k]: e.target.checked })} />{label}
-    </label>
-  )
   return (
     <section className="card p-4 space-y-4">
-      <h2 className="text-lg font-bold">Stagione {season}</h2>
-      <div className="grid sm:grid-cols-3 gap-2">
-        <Toggle k="quota_paid" label="Quota pagata" />
-        <Toggle k="iscrizione" label="Iscrizione firmata" />
-        <Toggle k="privacy" label="Privacy firmata" />
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Stagione {season}</h2>
+        {m.quota_paid ? <span className="chip bg-emerald-600 text-white">TESSERATO</span> : <span className="chip bg-red-100 text-red-700 ring-1 ring-red-300">NON TESSERATO</span>}
       </div>
+      <label className={`flex items-center gap-3 rounded-xl border-2 px-3 min-h-[56px] font-semibold cursor-pointer ${m.quota_paid ? 'border-emerald-500 bg-emerald-50' : 'border-black/10'}`}>
+        <input type="checkbox" className="w-6 h-6" checked={m.quota_paid} onChange={e => setM({ ...m, quota_paid: e.target.checked })} />
+        Quota associativa pagata (tessera)
+      </label>
       {m.quota_paid && (
         <div className="grid grid-cols-2 gap-3">
-          <div><label className="label" htmlFor="qamount">Quota (€)</label>
+          <div><label className="label" htmlFor="qamount">Quota associativa (€)</label>
             <input id="qamount" className="input" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} /></div>
-          <div><label className="label" htmlFor="qdate">Pagata il</label>
+          <div><label className="label" htmlFor="qdate">Data pagamento</label>
             <input id="qdate" type="date" className="input" value={m.quota_date ?? todayISO()} onChange={e => setM({ ...m, quota_date: e.target.value })} /></div>
-          <div className="col-span-2"><Segmented value={(m.quota_method ?? 'contanti') as Method} onChange={v => setM({ ...m, quota_method: v })} options={[{ value: 'contanti', label: 'Contanti' }, { value: 'carta', label: 'Carta / Bancomat' }]} /></div>
+          <div className="col-span-2"><span className="label">Pagata con</span><Segmented value={(m.quota_method ?? 'contanti') as Method} onChange={v => setM({ ...m, quota_method: v })} options={[{ value: 'contanti', label: 'Contanti' }, { value: 'carta', label: 'Carta / Bancomat' }]} /></div>
         </div>
       )}
       <div>
         <label className="label" htmlFor="cert">Certificato medico: scadenza</label>
         <input id="cert" type="date" className="input" value={cert} onChange={e => setCert(e.target.value)} />
-        {cs === 'expired' && <p className="mt-2 font-semibold text-red-700">Scaduto da {-daysUntil(cert)} giorni</p>}
-        {cs === 'soon' && <p className="mt-2 font-semibold text-amber-700">Scade tra {daysUntil(cert)} giorni</p>}
+        {cs === 'expired' && <p className="mt-2 p-3 rounded-xl bg-red-600 text-white font-bold">CERTIFICATO SCADUTO da {-daysUntil(cert)} giorni</p>}
+        {cs === 'soon' && <p className="mt-2 p-3 rounded-xl bg-amber-400 text-amber-950 font-bold">Attenzione: il certificato scade tra {daysUntil(cert)} giorni</p>}
+        {cs === 'ok' && <p className="mt-2 font-semibold text-emerald-700">Certificato valido</p>}
         {cs === 'missing' && <p className="mt-2 font-semibold text-amber-700">Data di scadenza non inserita</p>}
       </div>
       <button className="btn-primary w-full" onClick={save} disabled={busy}>Salva dati stagione</button>
+    </section>
+  )
+}
+
+function Payments({ packages, history, membership }: { packages: Package[]; history: AttendanceWithTraining[]; membership?: Membership }) {
+  const [all, setAll] = useState(false)
+  type Row = { key: string; date: string; label: string; detail: string; amount: number; method: string | null }
+  const rows: Row[] = [
+    ...packages.map(p => ({ key: 'p' + p.id, date: p.purchased_on, label: `Pacchetto ${p.size} ingressi`, detail: sectionLabel[p.section], amount: Number(p.price), method: p.method })),
+    ...history.filter(h => h.kind === 'singolo').map(h => ({ key: 'a' + h.id, date: h.training.date, label: 'Ingresso singolo', detail: `${sectionLabel[h.training.section]} · ${slotLabel[h.training.slot]}`, amount: Number(h.amount), method: h.method })),
+    ...(membership?.quota_paid ? [{ key: 'q', date: membership.quota_date ?? '', label: `Quota associativa ${membership.season}`, detail: 'Tessera', amount: Number(membership.quota_amount ?? 0), method: membership.quota_method }] : []),
+  ].sort((a, b) => b.date.localeCompare(a.date))
+  const total = rows.reduce((v, r) => v + r.amount, 0)
+  return (
+    <section className="card p-4">
+      <div className="flex items-baseline justify-between gap-2 mb-2">
+        <h2 className="text-lg font-bold">Storico pagamenti <span className="text-muted font-semibold">({rows.length})</span></h2>
+        <span className="font-bold">{euro(total)}</span>
+      </div>
+      {rows.length === 0 ? <p className="text-muted">Nessun pagamento registrato.</p> : (
+        <ul className="divide-y divide-black/5">
+          {(all ? rows : rows.slice(0, 15)).map(r => (
+            <li key={r.key} className="py-2 flex items-center gap-3">
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold">{r.label}</div>
+                <div className="text-sm text-muted">{r.date ? fmtDate(r.date) : 'data non indicata'} · {r.detail}</div>
+              </div>
+              <div className="text-right">
+                <div className="font-bold">{euro(r.amount)}</div>
+                <div className="text-sm text-muted">{r.method === 'carta' ? 'Carta/Bancomat' : r.method === 'contanti' ? 'Contanti' : ''}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!all && rows.length > 15 && <button className="btn-ghost w-full mt-2" onClick={() => setAll(true)}>Mostra tutto</button>}
     </section>
   )
 }

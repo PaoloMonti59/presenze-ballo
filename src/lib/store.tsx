@@ -41,7 +41,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       else if (c === 'soon') w.push('Certificato in scadenza')
       else if (c === 'missing') w.push('Certificato mancante')
       const m = memberships.get(s.id)
-      if (!m?.quota_paid) w.push('Quota non pagata')
+      if (!m?.quota_paid) w.push('Non tesserato (quota non pagata)')
       return w
     },
   }), [students, memberships, balances, loading, season, refresh])

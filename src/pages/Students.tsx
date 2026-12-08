@@ -24,8 +24,8 @@ export default function Students() {
 
   function exportCsv() {
     downloadCsv(`corsisti-${section}.csv`, [
-      ['Nome', 'Telefono', 'Ingressi residui', 'Certificato scade', 'Quota pagata', 'Iscrizione', 'Privacy', 'Note'],
-      ...list.map(s => { const m = memberships.get(s.id); return [s.name, s.phone, hasPackages(s.id, section) ? remaining(s.id, section) : 'nessun pacchetto', s.cert_expiry, m?.quota_paid ? 'sì' : 'no', m?.iscrizione ? 'sì' : 'no', m?.privacy ? 'sì' : 'no', s.notes] }),
+      ['Nome', 'Telefono', 'Ingressi residui', 'Certificato scade', 'Tesserato', 'Quota €', 'Data quota', 'Note'],
+      ...list.map(s => { const m = memberships.get(s.id); return [s.name, s.phone, hasPackages(s.id, section) ? remaining(s.id, section) : 'nessun pacchetto', s.cert_expiry, m?.quota_paid ? 'sì' : 'no', m?.quota_paid ? m.quota_amount : null, m?.quota_date, s.notes] }),
     ])
   }
   if (loading) return <Spinner />
@@ -50,7 +50,7 @@ export default function Students() {
               <div className="flex-1 min-w-0">
                 <div className="font-bold flex items-center gap-1.5"><span className="truncate">{s.name}</span><WarningIcon student={s} /></div>
                 {filter === 'avvisi' ? <div className="text-sm text-amber-700 font-semibold">{warnings(s).join(' · ')}</div>
-                  : s.phone && <div className="text-sm text-muted">{s.phone}</div>}
+                  : <div className="text-sm text-muted flex items-center gap-2 flex-wrap">{memberships.get(s.id)?.quota_paid && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">TESSERATO</span>}{s.phone}</div>}
               </div>
               <BalanceBadge studentId={s.id} section={section} />
               <IRight className="text-muted shrink-0" />
