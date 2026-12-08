@@ -41,7 +41,12 @@ export function supabaseApi(): Api {
       return q.order('date', { ascending: false }).order('slot').range(a, b)
     }),
     getTraining: async id => ok(await sb.from('trainings').select('*').eq('id', id).maybeSingle()),
-    saveTraining: async t => ok(await sb.from('trainings').upsert(t).select().single()) as Training,
+    saveTraining: async t => {
+      const { group_name, ...rest } = t
+      const r = await sb.from('trainings').upsert(group_name ? t : rest).select().single()
+      if (r.error && /group_name/.test(r.error.message)) throw new Error('per usare il nome del gruppo esegui prima il file 8-nome-gruppo.sql in Supabase')
+      return ok(r) as Training
+    },
     deleteTraining: async id => { ok(await sb.from('trainings').delete().eq('id', id)) },
     listAttendances: tid => all((a, b) => sb.from('attendances').select('*').eq('training_id', tid).range(a, b)),
     setAttendance: async a => { ok(await sb.from('attendances').upsert(a, { onConflict: 'training_id,student_id' })) },

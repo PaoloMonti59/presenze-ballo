@@ -41,6 +41,7 @@ export interface Training {
   section: Section
   date: string
   slot: Slot
+  group_name?: string | null
   notes: string | null
 }
 export interface Attendance {

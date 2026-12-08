@@ -4,7 +4,7 @@ import { api } from '../lib'
 import { useStore } from '../lib/store'
 import { useSection } from '../components/Layout'
 import type { AttendanceWithTraining, Membership, Method, Package, Section, Student } from '../lib/types'
-import { SECTIONS, certStatus, daysUntil, euro, fmtDate, parseAmount, sectionLabel, slotLabel, todayISO } from '../lib/format'
+import { SECTIONS, certStatus, daysUntil, euro, fmtDate, parseAmount, sectionLabel, trainingTitle, todayISO } from '../lib/format'
 import { BalanceBadge, MedCross, Confirm, Segmented, Sheet, Spinner, toast } from '../components/ui'
 import { IBack, IPhone, IPlus, ITrash, IAlert } from '../components/Icons'
 import PackageForm from '../components/PackageForm'
@@ -103,7 +103,7 @@ export default function StudentDetail() {
                 <li key={h.id}>
                   <Link to={`/${h.training.section}/allenamenti/${h.training_id}`} className="py-2 flex items-center gap-3">
                     <div className="flex-1">
-                      <div className="font-semibold">{fmtDate(h.training.date)} · {slotLabel[h.training.slot]}</div>
+                      <div className="font-semibold">{fmtDate(h.training.date)} · {trainingTitle(h.training)}</div>
                       <div className="text-sm text-muted">{sectionLabel[h.training.section]}</div>
                     </div>
                     <span className={`chip ${h.kind === 'pacchetto' ? 'bg-brand-soft text-brand' : 'bg-black/5'}`}>
@@ -242,7 +242,7 @@ function Payments({ packages, history, memberships }: { packages: Package[]; his
   type Row = { key: string; date: string; label: string; detail: string; amount: number; method: string | null }
   const rows: Row[] = [
     ...packages.map(p => ({ key: 'p' + p.id, date: p.purchased_on, label: `Pacchetto ${p.size} ingressi`, detail: sectionLabel[p.section], amount: Number(p.price), method: p.method })),
-    ...history.filter(h => h.kind === 'singolo').map(h => ({ key: 'a' + h.id, date: h.training.date, label: 'Ingresso singolo', detail: `${sectionLabel[h.training.section]} · ${slotLabel[h.training.slot]}`, amount: Number(h.amount), method: h.method })),
+    ...history.filter(h => h.kind === 'singolo').map(h => ({ key: 'a' + h.id, date: h.training.date, label: 'Ingresso singolo', detail: `${sectionLabel[h.training.section]} · ${trainingTitle(h.training)}`, amount: Number(h.amount), method: h.method })),
     ...memberships.filter(m => m.quota_paid).map(m => ({ key: 'q' + m.season, date: m.quota_date ?? '', label: `Quota associativa ${m.season}`, detail: 'Tessera', amount: Number(m.quota_amount ?? 0), method: m.quota_method })),
   ].sort((a, b) => b.date.localeCompare(a.date))
   const total = rows.reduce((v, r) => v + r.amount, 0)

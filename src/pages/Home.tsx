@@ -58,7 +58,7 @@ export default function Home() {
                   {today[s].length > 0 && <p className="text-sm font-bold text-muted uppercase tracking-wide px-1">Allenamenti di oggi</p>}
                   {today[s].length > 0 ? today[s].map(t => (
                     <Link key={t.id} to={`/${s}/allenamenti/${t.id}`} onClick={go} className="flex items-center gap-2.5 p-3 rounded-xl border-2 border-brand/25 bg-brand-soft text-brand font-bold">
-                      <ICalendar className="shrink-0" /> <span className="whitespace-nowrap truncate">{slotLabel[t.slot]}</span> <span className="ml-auto whitespace-nowrap">Presenze</span><IRight className="shrink-0" />
+                      <ICalendar className="shrink-0" /> <span className="min-w-0"><span className="block truncate">{slotLabel[t.slot]}</span>{t.group_name && <span className="block truncate text-sm font-semibold opacity-80">{t.group_name}</span>}</span> <span className="ml-auto whitespace-nowrap">Presenze</span><IRight className="shrink-0" />
                     </Link>
                   )) : (
                     <div className="flex items-center gap-3 p-3 rounded-xl bg-black/5 font-semibold text-muted"><ICalendar className="shrink-0" /> Nessun allenamento oggi</div>

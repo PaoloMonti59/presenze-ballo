@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib'
 import { useSection } from '../components/Layout'
 import type { Membership, PackageWithStudent, TrainingWithAtt } from '../lib/types'
-import { euro, fmtDate, monthLabel, monthRange, sectionLabel, slotLabel, todayISO } from '../lib/format'
+import { euro, fmtDate, monthLabel, monthRange, sectionLabel, trainingTitle, todayISO } from '../lib/format'
 import { Spinner } from '../components/ui'
 import { IBack, IRight, IDownload } from '../components/Icons'
 import { downloadCsv } from '../lib/csv'
@@ -42,7 +42,7 @@ export default function Summary() {
     if (!s || !data) return
     const rows: (string | number | null)[][] = [[`Riepilogo ${sectionLabel[section]} - ${monthLabel(ym)}`], [],
       ['Data', 'Fascia', 'Presenti', 'Da pacchetto', 'Singoli', 'Singoli carta €', 'Singoli contanti €'],
-      ...s.rows.map(r => [r.t.date, slotLabel[r.t.slot], r.n, r.pk, r.sg, r.carta, r.contanti]),
+      ...s.rows.map(r => [r.t.date, trainingTitle(r.t), r.n, r.pk, r.sg, r.carta, r.contanti]),
       ['TOTALE', '', s.presenze, s.pk, s.sg, s.sgCarta, s.sgContanti], [],
       ['Pacchetti venduti'], ['Data', 'Corsista', 'Ingressi', 'Prezzo €', 'Pagamento'],
       ...data.p.map(p => [p.purchased_on, p.student_name, p.size, Number(p.price), p.method]), [],
@@ -94,7 +94,7 @@ export default function Summary() {
                   <li key={r.t.id}>
                     <Link to={`/${section}/allenamenti/${r.t.id}`} className="py-3 flex items-center gap-3">
                       <div className="flex-1 min-w-0">
-                        <div className="font-semibold">{fmtDate(r.t.date, { weekday: 'short', day: 'numeric', month: 'short' })} · {slotLabel[r.t.slot]}</div>
+                        <div className="font-semibold">{fmtDate(r.t.date, { weekday: 'short', day: 'numeric', month: 'short' })} · {trainingTitle(r.t)}</div>
                         <div className="text-sm text-muted">{r.pk} pacchetto · {r.sg} singoli{r.carta + r.contanti > 0 ? ` · ${euro(r.carta + r.contanti)}` : ''}</div>
                       </div>
                       <span className="chip bg-brand-soft text-brand">{r.n}</span>

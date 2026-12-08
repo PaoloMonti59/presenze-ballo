@@ -6,7 +6,7 @@ Apri https://paolomonti59.github.io/presenze-ballo/ ed entra con email e passwor
 Titolo **Gestione tesserati**. Per **Balli di gruppo** (viola) e **Folk romagnolo** (arancione) ci sono 5 riquadri: Gestione corsisti, numero di Tesserati, numero di Avvisi, Allenamenti svolti nella stagione e Avvia allenamento. Sotto, gli allenamenti di oggi con il tasto **Presenze**. In fondo c'è **Contabilità**.
 
 ## Allenamenti e presenze
-1. Sezione → **Allenamenti** → **Nuovo**: scegli data e fascia (mattina, pomeriggio, sera).
+1. Sezione → **Allenamenti** → **Nuovo**: scegli data e fascia (mattina, pomeriggio, sera). Se fai due lezioni nella stessa fascia, dai a ognuna un **nome del gruppo** diverso (es. Principianti, Avanzati).
 2. Nella schermata presenze, per ogni tesserato:
    - **Scala pacchetto**: toglie un ingresso dal suo pacchetto
    - **Ingresso singolo**: scrivi l'importo e scegli contanti o carta/bancomat

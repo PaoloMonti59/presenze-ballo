@@ -45,6 +45,7 @@ create table if not exists trainings (
   section text not null check (section in ('bg','folk')),
   date date not null,
   slot text not null check (slot in ('mattina','pomeriggio','sera')),
+  group_name text,
   notes text,
   created_at timestamptz not null default now()
 );
@@ -62,6 +63,7 @@ create table if not exists attendances (
 
 create index if not exists attendances_student_idx on attendances(student_id);
 create index if not exists packages_student_idx on packages(student_id);
+alter table trainings add column if not exists group_name text;
 create index if not exists trainings_section_date_idx on trainings(section, date);
 
 -- Ingressi residui per corsista e sezione

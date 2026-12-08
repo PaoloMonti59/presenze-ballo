@@ -15,6 +15,7 @@ export default function Trainings() {
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [open, setOpen] = useState(params.get('nuovo') === '1')
   const [date, setDate] = useState(todayISO())
+  const [group, setGroup] = useState('')
   const [slot, setSlot] = useState<Slot>(section === 'folk' ? 'sera' : new Date().getHours() < 14 ? 'mattina' : 'sera')
   const [notes, setNotes] = useState('')
   const [ym, setYm] = useState(todayISO().slice(0, 7))
@@ -43,11 +44,12 @@ export default function Trainings() {
   }, [section, ym])
 
   async function create() {
-    const existing = [...(list ?? []), ...(past ?? [])].find(t => t.date === date && t.slot === slot)
+    const g = group.trim()
+    const existing = [...(list ?? []), ...(past ?? [])].find(t => t.date === date && t.slot === slot && (t.group_name ?? '').toLowerCase() === g.toLowerCase())
     if (existing) { nav(`/${section}/allenamenti/${existing.id}`); return }
     try {
-      const t = await api.saveTraining({ section, date, slot, notes: notes.trim() || null })
-      setOpen(false); setNotes('')
+      const t = await api.saveTraining({ section, date, slot, group_name: g || null, notes: notes.trim() || null })
+      setOpen(false); setNotes(''); setGroup('')
       nav(`/${section}/allenamenti/${t.id}`)
     } catch (e) { toast('Errore: ' + (e as Error).message, true) }
   }
@@ -68,6 +70,7 @@ export default function Trainings() {
     <Link to={`/${section}/allenamenti/${t.id}`} className={`card flex items-center gap-3 px-4 ${big ? 'py-5 border-2 border-brand' : 'py-3'}`}>
       <div className="flex-1 min-w-0">
         <div className={`font-bold ${big ? 'text-xl' : ''}`}>{slotLabel[t.slot]}</div>
+        {t.group_name && <div className="text-brand font-semibold truncate">{t.group_name}</div>}
         {t.notes && <div className="text-muted text-sm truncate">{t.notes}</div>}
       </div>
       <span className="chip bg-brand-soft text-brand">{counts[t.id] ?? 0} presenti</span>
@@ -136,6 +139,11 @@ export default function Trainings() {
           <div>
             <span className="label">Fascia</span>
             <Segmented value={slot} onChange={setSlot} options={[{ value: 'mattina', label: 'Mattina' }, { value: 'pomeriggio', label: 'Pomeriggio' }, { value: 'sera', label: 'Sera' }]} />
+          </div>
+          <div>
+            <label className="label" htmlFor="tgroup">Nome del gruppo (facoltativo)</label>
+            <input id="tgroup" className="input" value={group} onChange={e => setGroup(e.target.value)} placeholder="es. Principianti, Avanzati" />
+            <p className="text-sm text-muted mt-1">Serve se fai due lezioni nella stessa fascia: dai un nome diverso a ognuna.</p>
           </div>
           <div>
             <label className="label" htmlFor="tnotes">Note (facoltative)</label>

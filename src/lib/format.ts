@@ -3,6 +3,7 @@ import type { Section, Slot, Method } from './types'
 export const SECTIONS: Section[] = ['bg', 'folk']
 export const sectionLabel: Record<Section, string> = { bg: 'Balli di gruppo', folk: 'Folk romagnolo' }
 export const slotLabel: Record<Slot, string> = { mattina: 'Mattina', pomeriggio: 'Pomeriggio', sera: 'Sera' }
+export const trainingTitle = (t: { slot: Slot; group_name?: string | null }) => slotLabel[t.slot] + (t.group_name ? ' · ' + t.group_name : '')
 export const methodLabel: Record<Method, string> = { carta: 'Carta / Bancomat', contanti: 'Contanti' }
 
 export function todayISO() {

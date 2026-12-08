@@ -4,7 +4,7 @@ import { api } from '../lib'
 import { useStore } from '../lib/store'
 import { useSection } from '../components/Layout'
 import type { Attendance, Method, Student, Training } from '../lib/types'
-import { euro, fmtDay, parseAmount, slotLabel } from '../lib/format'
+import { euro, fmtDay, parseAmount, trainingTitle } from '../lib/format'
 import { BalanceBadge, Confirm, Segmented, Sheet, Spinner, WarningIcon, toast } from '../components/ui'
 import { IBack, ICheck, IPackage, ISearch, ITrash, IX, IEuro } from '../components/Icons'
 import PackageForm from '../components/PackageForm'
@@ -69,7 +69,7 @@ export default function TrainingDetail() {
       <div className="flex items-center gap-2">
         <button onClick={() => nav(`/${section}/allenamenti`)} className="p-2 -ml-2 rounded-xl hover:bg-black/5" aria-label="Indietro"><IBack /></button>
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-extrabold leading-tight">{slotLabel[training.slot]} · {fmtDay(training.date)}</h1>
+          <h1 className="text-xl sm:text-2xl font-extrabold leading-tight">{trainingTitle(training)} · {fmtDay(training.date)}</h1>
           {training.notes && <p className="text-muted truncate">{training.notes}</p>}
         </div>
         <button onClick={() => setDel(true)} className="p-2 rounded-xl text-red-600 hover:bg-red-50" aria-label="Elimina allenamento"><ITrash /></button>
