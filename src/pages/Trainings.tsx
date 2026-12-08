@@ -3,8 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../lib'
 import { useSection } from '../components/Layout'
 import type { Slot, Training } from '../lib/types'
-import { fmtDay, slotLabel, todayISO, sectionLabel } from '../lib/format'
-import { IPlus, IRight } from '../components/Icons'
+import { addDays, fmtDay, monthLabel, monthRange, slotLabel, todayISO, sectionLabel } from '../lib/format'
+import { IBack, IPlus, IRight } from '../components/Icons'
 import { Sheet, Segmented, Spinner, Empty, toast } from '../components/ui'
 
 export default function Trainings() {
@@ -17,20 +17,33 @@ export default function Trainings() {
   const [date, setDate] = useState(todayISO())
   const [slot, setSlot] = useState<Slot>(section === 'folk' ? 'sera' : new Date().getHours() < 14 ? 'mattina' : 'sera')
   const [notes, setNotes] = useState('')
-  const [showAll, setShowAll] = useState(false)
+  const [ym, setYm] = useState(todayISO().slice(0, 7))
+  const [past, setPast] = useState<Training[] | null>(null)
+  const [openWeek, setOpenWeek] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setList(null)
-    const from = new Date(); from.setMonth(from.getMonth() - (showAll ? 24 : 2))
-    const l = await api.listTrainings(section, from.toISOString().slice(0, 10))
-    setList(l)
-    const tw = await api.trainingsWithAttendances(section, from.toISOString().slice(0, 10), '2999-12-31')
-    setCounts(Object.fromEntries(tw.map(t => [t.id, t.attendances.length])))
-  }, [section, showAll])
+    const t0 = todayISO()
+    const tw = await api.trainingsWithAttendances(section, t0, '2999-12-31')
+    setList(tw)
+    setCounts(c => ({ ...c, ...Object.fromEntries(tw.map(t => [t.id, t.attendances.length])) }))
+  }, [section])
   useEffect(() => { load() }, [load])
 
+  useEffect(() => {
+    setPast(null)
+    const { from, to } = monthRange(ym)
+    const t0 = todayISO()
+    api.trainingsWithAttendances(section, from, to < t0 ? to : addDays(t0, -1)).then(tw => {
+      const sorted = [...tw].sort((a, b) => b.date.localeCompare(a.date) || a.slot.localeCompare(b.slot))
+      setPast(from >= t0 ? [] : sorted)
+      setCounts(c => ({ ...c, ...Object.fromEntries(tw.map(t => [t.id, t.attendances.length])) }))
+      setOpenWeek(sorted.length ? weekStart(sorted[0].date) : null)
+    })
+  }, [section, ym])
+
   async function create() {
-    const existing = list?.find(t => t.date === date && t.slot === slot)
+    const existing = [...(list ?? []), ...(past ?? [])].find(t => t.date === date && t.slot === slot)
     if (existing) { nav(`/${section}/allenamenti/${existing.id}`); return }
     try {
       const t = await api.saveTraining({ section, date, slot, notes: notes.trim() || null })
@@ -40,10 +53,16 @@ export default function Trainings() {
   }
   const today = todayISO()
   const todays = list?.filter(t => t.date === today) ?? []
-  const future = list?.filter(t => t.date > today).reverse() ?? []
-  const past = list?.filter(t => t.date < today) ?? []
-  const groups: [string, Training[]][] = []
-  for (const t of past) { const g = groups.find(x => x[0] === t.date); if (g) g[1].push(t); else groups.push([t.date, [t]]) }
+  const future = list?.filter(t => t.date > today) ?? []
+  const weeks: { start: string; days: [string, Training[]][]; n: number }[] = []
+  for (const t of past ?? []) {
+    const ws = weekStart(t.date)
+    let w = weeks.find(x => x.start === ws)
+    if (!w) { w = { start: ws, days: [], n: 0 }; weeks.push(w) }
+    const d = w.days.find(x => x[0] === t.date)
+    if (d) d[1].push(t); else w.days.push([t.date, [t]])
+    w.n++
+  }
 
   const Row = ({ t, big }: { t: Training; big?: boolean }) => (
     <Link to={`/${section}/allenamenti/${t.id}`} className={`card flex items-center gap-3 px-4 ${big ? 'py-5 border-2 border-brand' : 'py-3'}`}>
@@ -78,14 +97,33 @@ export default function Trainings() {
           )}
           <section className="space-y-4">
             <h2 className="font-bold text-muted uppercase text-sm tracking-wide">Precedenti</h2>
-            {groups.length === 0 && <Empty>Nessun allenamento registrato.</Empty>}
-            {groups.map(([d, ts]) => (
-              <div key={d} className="space-y-2">
-                <div className="font-semibold">{fmtDay(d)}</div>
-                {ts.map(t => <Row key={t.id} t={t} />)}
-              </div>
-            ))}
-            {!showAll && <button className="btn-ghost w-full" onClick={() => setShowAll(true)}>Mostra anche i più vecchi</button>}
+            <div className="card flex items-center justify-between p-1.5">
+              <button className="p-3 rounded-xl hover:bg-black/5" onClick={() => setYm(shiftMonth(ym, -1))} aria-label="Mese precedente"><IBack /></button>
+              <div className="text-lg font-bold">{monthLabel(ym)}</div>
+              <button className="p-3 rounded-xl hover:bg-black/5 disabled:opacity-30" disabled={ym >= today.slice(0, 7)} onClick={() => setYm(shiftMonth(ym, 1))} aria-label="Mese successivo"><IRight /></button>
+            </div>
+            {past === null ? <Spinner /> : weeks.length === 0 ? <Empty>Nessun allenamento in questo mese.</Empty> : weeks.map(w => {
+              const isOpen = openWeek === w.start
+              return (
+                <div key={w.start} className="card overflow-hidden">
+                  <button className="w-full flex items-center gap-3 px-4 py-3 text-left" onClick={() => setOpenWeek(isOpen ? null : w.start)} aria-expanded={isOpen}>
+                    <span className="flex-1 min-w-0"><span className="block text-xs font-semibold text-muted uppercase">Settimana</span><span className="font-bold">{weekLabel(w.start)}</span></span>
+                    <span className="chip bg-brand-soft text-brand">{w.n} {w.n === 1 ? 'allen.' : 'allen.'}</span>
+                    <IRight className={`text-muted transition ${isOpen ? 'rotate-90' : ''}`} />
+                  </button>
+                  {isOpen && (
+                    <div className="px-3 pb-3 space-y-3 bg-black/[.02] pt-2">
+                      {w.days.map(([d, ts]) => (
+                        <div key={d} className="space-y-2">
+                          <div className="font-semibold px-1">{fmtDay(d)}</div>
+                          {ts.map(t => <Row key={t.id} t={t} />)}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </section>
         </>
       )}
@@ -108,4 +146,21 @@ export default function Trainings() {
       </Sheet>
     </div>
   )
+}
+
+function weekStart(iso: string) {
+  const d = new Date(iso + 'T12:00:00')
+  const dow = (d.getDay() + 6) % 7
+  return addDays(iso, -dow)
+}
+function weekLabel(start: string) {
+  const end = addDays(start, 6)
+  const a = new Date(start + 'T12:00:00'), b = new Date(end + 'T12:00:00')
+  const m = (x: Date) => x.toLocaleDateString('it-IT', { month: 'short' })
+  return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)} – ${b.getDate()} ${m(b)}`
+}
+function shiftMonth(ym: string, n: number) {
+  const [y, m] = ym.split('-').map(Number)
+  const d = new Date(y, m - 1 + n, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
