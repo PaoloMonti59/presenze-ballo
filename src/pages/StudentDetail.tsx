@@ -132,26 +132,34 @@ export default function StudentDetail() {
 }
 
 function InfoForm({ student, defaultSection, onSaved }: { student: Student | null; defaultSection: Section; onSaved: (s: Student) => void }) {
-  const [name, setName] = useState(student?.name ?? '')
+  const split = (n: string) => { const i = n.indexOf(' '); return i < 0 ? [n, ''] : [n.slice(0, i), n.slice(i + 1)] }
+  const [lastName, setLastName] = useState(student ? (student.last_name ?? split(student.name)[0]) : '')
+  const [firstName, setFirstName] = useState(student ? (student.first_name ?? split(student.name)[1]) : '')
+  const clean = (v: string) => v.replace(/\./g, ' ').replace(/\s+/g, ' ').trim()
+  const name = `${clean(lastName)} ${clean(firstName)}`.trim()
   const [phone, setPhone] = useState(student?.phone ?? '')
   const [sections, setSections] = useState<Section[]>(student?.sections ?? [defaultSection])
   const [active, setActive] = useState(student?.active ?? true)
   const [notes, setNotes] = useState(student?.notes ?? '')
   const [busy, setBusy] = useState(false)
-  const dirty = !student || name !== student.name || phone !== (student.phone ?? '') || notes !== (student.notes ?? '') || active !== student.active || sections.join() !== student.sections.join()
+  const dirty = !student || name !== student.name || clean(lastName) !== (student.last_name ?? '') || clean(firstName) !== (student.first_name ?? '') || phone !== (student.phone ?? '') || notes !== (student.notes ?? '') || active !== student.active || sections.join() !== student.sections.join()
   async function save() {
-    if (!name.trim()) { toast('Scrivi cognome e nome', true); return }
+    if (!clean(lastName) || !clean(firstName)) { toast('Scrivi cognome e nome', true); return }
     setBusy(true)
     try {
-      const s = await api.saveStudent({ ...(student ?? {}), name: name.trim().replace(/\s+/g, ' '), phone: phone.replace(/[^0-9+]/g, '') || null, notes: notes.trim() || null, sections: SECTIONS.filter(x => sections.includes(x)), active })
+      const s = await api.saveStudent({ ...(student ?? {}), name, last_name: clean(lastName), first_name: clean(firstName), phone: phone.replace(/[^0-9+]/g, '') || null, notes: notes.trim() || null, sections: SECTIONS.filter(x => sections.includes(x)), active })
       toast(student ? 'Dati salvati' : 'Corsista aggiunto'); onSaved(s)
     } catch (e) { toast('Errore: ' + (e as Error).message, true) } finally { setBusy(false) }
   }
   return (
     <section className="card p-4 space-y-4">
       <h2 className="text-lg font-bold">Dati personali</h2>
-      <div><label className="label" htmlFor="sname">Cognome e nome</label>
-        <input id="sname" className="input" value={name} onChange={e => setName(e.target.value)} autoCapitalize="words" autoFocus={!student} /></div>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <div><label className="label" htmlFor="slast">Cognome</label>
+          <input id="slast" className="input" value={lastName} onChange={e => setLastName(e.target.value)} autoCapitalize="words" autoFocus={!student} /></div>
+        <div><label className="label" htmlFor="sfirst">Nome</label>
+          <input id="sfirst" className="input" value={firstName} onChange={e => setFirstName(e.target.value)} autoCapitalize="words" /></div>
+      </div>
       <div><label className="label" htmlFor="sphone">Telefono</label>
         <input id="sphone" className="input" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} /></div>
       <div>

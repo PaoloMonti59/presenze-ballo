@@ -6,6 +6,8 @@ export type Kind = 'pacchetto' | 'singolo'
 export interface Student {
   id: string
   name: string
+  last_name?: string | null
+  first_name?: string | null
   phone: string | null
   notes: string | null
   sections: Section[]
