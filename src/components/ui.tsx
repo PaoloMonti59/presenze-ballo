@@ -68,7 +68,7 @@ export function Confirm({ open, title, text, confirmLabel = 'Elimina', onConfirm
   )
 }
 
-export function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
+export function Segmented<T extends string>({ value, onChange, options }: { value: T | ''; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
   return (
     <div className="grid gap-1 p-1 bg-black/5 rounded-xl" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }}>
       {options.map(o => (

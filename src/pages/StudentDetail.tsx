@@ -138,16 +138,18 @@ function InfoForm({ student, defaultSection, onSaved }: { student: Student | nul
   const clean = (v: string) => v.replace(/\./g, ' ').replace(/\s+/g, ' ').trim()
   const name = `${clean(lastName)} ${clean(firstName)}`.trim()
   const [phone, setPhone] = useState(student?.phone ?? '')
+  const [birth, setBirth] = useState(student?.birth_date ?? '')
+  const [gender, setGender] = useState<'M' | 'F' | ''>(student?.gender ?? '')
   const [sections, setSections] = useState<Section[]>(student?.sections ?? [defaultSection])
   const [active, setActive] = useState(student?.active ?? true)
   const [notes, setNotes] = useState(student?.notes ?? '')
   const [busy, setBusy] = useState(false)
-  const dirty = !student || name !== student.name || clean(lastName) !== (student.last_name ?? '') || clean(firstName) !== (student.first_name ?? '') || phone !== (student.phone ?? '') || notes !== (student.notes ?? '') || active !== student.active || sections.join() !== student.sections.join()
+  const dirty = !student || name !== student.name || clean(lastName) !== (student.last_name ?? '') || clean(firstName) !== (student.first_name ?? '') || phone !== (student.phone ?? '') || birth !== (student.birth_date ?? '') || gender !== (student.gender ?? '') || notes !== (student.notes ?? '') || active !== student.active || sections.join() !== student.sections.join()
   async function save() {
     if (!clean(lastName) || !clean(firstName)) { toast('Scrivi cognome e nome', true); return }
     setBusy(true)
     try {
-      const s = await api.saveStudent({ ...(student ?? {}), name, last_name: clean(lastName), first_name: clean(firstName), phone: phone.replace(/[^0-9+]/g, '') || null, notes: notes.trim() || null, sections: SECTIONS.filter(x => sections.includes(x)), active })
+      const s = await api.saveStudent({ ...(student ?? {}), name, last_name: clean(lastName), first_name: clean(firstName), phone: phone.replace(/[^0-9+]/g, '') || null, birth_date: birth || null, gender: gender || null, notes: notes.trim() || null, sections: SECTIONS.filter(x => sections.includes(x)), active })
       toast(student ? 'Dati salvati' : 'Corsista aggiunto'); onSaved(s)
     } catch (e) { toast('Errore: ' + (e as Error).message, true) } finally { setBusy(false) }
   }
@@ -159,6 +161,13 @@ function InfoForm({ student, defaultSection, onSaved }: { student: Student | nul
           <input id="slast" className="input" value={lastName} onChange={e => setLastName(e.target.value)} autoCapitalize="words" autoFocus={!student} /></div>
         <div><label className="label" htmlFor="sfirst">Nome</label>
           <input id="sfirst" className="input" value={firstName} onChange={e => setFirstName(e.target.value)} autoCapitalize="words" /></div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div><label className="label" htmlFor="sbirth">Data di nascita</label>
+          <input id="sbirth" type="date" className="input" value={birth} onChange={e => setBirth(e.target.value)} />
+          {birth && <p className="text-sm text-muted mt-1">{age(birth)} anni</p>}</div>
+        <div><span className="label">Sesso</span>
+          <Segmented value={gender} onChange={setGender} options={[{ value: 'F', label: 'F' }, { value: 'M', label: 'M' }]} /></div>
       </div>
       <div><label className="label" htmlFor="sphone">Telefono</label>
         <input id="sphone" className="input" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} /></div>
@@ -272,4 +281,11 @@ function waLink(phone: string) {
   else if (n.startsWith('00')) n = n.slice(2)
   else if (!n.startsWith('39') || n.length <= 10) n = '39' + n
   return `https://wa.me/${n}`
+}
+
+function age(iso: string) {
+  const b = new Date(iso + 'T12:00:00'), n = new Date()
+  let a = n.getFullYear() - b.getFullYear()
+  if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--
+  return a
 }

@@ -8,6 +8,8 @@ export interface Student {
   name: string
   last_name?: string | null
   first_name?: string | null
+  birth_date?: string | null
+  gender?: 'M' | 'F' | null
   phone: string | null
   notes: string | null
   sections: Section[]

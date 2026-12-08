@@ -6,6 +6,8 @@ create table if not exists students (
   name text not null,
   last_name text,
   first_name text,
+  birth_date date,
+  gender text check (gender in ('M','F')),
   phone text,
   notes text,
   sections text[] not null default '{}',

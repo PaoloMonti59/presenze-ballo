@@ -25,8 +25,8 @@ export default function Students() {
 
   function exportCsv() {
     downloadCsv(`corsisti-${section}.csv`, [
-      ['Nome', 'Telefono', 'Ingressi residui', 'Certificato scade', 'Tesserato', 'Quota €', 'Data quota', 'Note'],
-      ...list.map(s => { const m = memberships.get(s.id); return [s.name, s.phone, hasPackages(s.id, section) ? remaining(s.id, section) : 'nessun pacchetto', s.cert_expiry, m?.quota_paid ? 'sì' : 'no', m?.quota_paid ? m.quota_amount : null, m?.quota_date, s.notes] }),
+      ['Cognome', 'Nome', 'Sesso', 'Data di nascita', 'Telefono', 'Ingressi residui', 'Certificato scade', 'Tesserato', 'Quota €', 'Data quota', 'Note'],
+      ...list.map(s => { const m = memberships.get(s.id); return [s.last_name ?? s.name, s.first_name ?? '', s.gender ?? '', s.birth_date ?? '', s.phone, hasPackages(s.id, section) ? remaining(s.id, section) : 'nessun pacchetto', s.cert_expiry, m?.quota_paid ? 'sì' : 'no', m?.quota_paid ? m.quota_amount : null, m?.quota_date, s.notes] }),
     ])
   }
   if (loading) return <Spinner />
