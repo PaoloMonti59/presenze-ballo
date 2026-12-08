@@ -8,11 +8,9 @@ Web app (React + Vite + TypeScript + Tailwind + Supabase) per gestire presenze, 
 - `supabase/seed.sql` importazione dei corsisti dal file Excel 2026/27 (generato da `students.json`).
 
 ## Messa online
-1. Crea un progetto su Supabase, apri **SQL Editor** ed esegui `schema.sql`, poi `seed.sql`.
-2. In **Authentication > Sign In / Providers** disattiva "Allow new users to sign up".
-3. In **Authentication > Users** crea l'utente amministratore (email + password).
-4. Copia `.env.example` in `.env` con URL e anon key del progetto (Project Settings > API).
-5. Su Vercel importa il progetto, imposta le due variabili `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` e pubblica.
+- Il sito è pubblicato con **GitHub Pages** da `.github/workflows/deploy.yml` a ogni modifica del ramo `main`.
+- `.env.production` contiene URL e publishable key di Supabase (chiavi pubbliche: i dati sono protetti dalle regole RLS e dal login).
+- Database: esegui `supabase/schema.sql` nell'SQL Editor di Supabase; disattiva le nuove registrazioni e crea l'utente da Authentication.
 
 Senza variabili Supabase l'app parte in **modalità prova** con dati finti salvati nel browser.
 
