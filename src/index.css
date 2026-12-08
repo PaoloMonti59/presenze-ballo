@@ -31,3 +31,17 @@ input, select, textarea { font-size: 1rem; }
 }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 [data-section='folk'] { --brand: var(--folk); --brand-dark: 194 65 12; --brand-soft: var(--folk-soft); }
+
+/* Safari iOS/iPadOS: i campi data non devono uscire dalla colonna né collassare quando sono vuoti */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  line-height: 46px;
+  text-align: left;
+}
+input[type='date']::-webkit-date-and-time-value { text-align: left; min-height: 1.5em; }
+.grid > * { min-width: 0; }
