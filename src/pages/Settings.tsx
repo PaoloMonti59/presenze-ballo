@@ -3,7 +3,7 @@ import { supabase, isDemo } from '../lib/supabase'
 import { toast } from '../components/ui'
 import { useStore } from '../lib/store'
 import { api } from '../lib'
-import { Confirm } from '../components/ui'
+import { Confirm, Sheet } from '../components/ui'
 import { fmtDate, nextSeasonLabel, todayISO } from '../lib/format'
 
 export default function Settings() {
@@ -11,6 +11,20 @@ export default function Settings() {
   const [newDate, setNewDate] = useState(todayISO())
   const [ask, setAsk] = useState(false)
   const [cancel, setCancel] = useState(false)
+  const [checkPw, setCheckPw] = useState('')
+  const [pwErr, setPwErr] = useState('')
+  const [checking, setChecking] = useState(false)
+  async function confirmReset() {
+    setChecking(true)
+    try {
+      if (supabase) {
+        const { error } = await supabase.auth.signInWithPassword({ email, password: checkPw })
+        if (error) { setPwErr('Password non corretta'); return }
+      }
+      setAsk(false); setCheckPw('')
+      await startSeason()
+    } finally { setChecking(false) }
+  }
   const next = nextSeasonLabel(upcoming?.label ?? season)
   const nTess = [...memberships.values()].filter(m => m.quota_paid).length
   async function startSeason() {
@@ -51,9 +65,20 @@ export default function Settings() {
           </>
         )}
       </section>
-      <Confirm open={ask} onClose={() => setAsk(false)} title={`Iniziare la stagione ${next}?`} confirmLabel="Sì, azzera le tessere"
-        text={`Dal ${newDate ? fmtDate(newDate) : ''} tutte le ${nTess} tessere attuali verranno azzerate e i corsisti non potranno entrare agli allenamenti finché non paghi di nuovo la quota. Pacchetti, presenze e storico restano invariati.`}
-        onConfirm={startSeason} />
+      <Sheet open={ask} onClose={() => { setAsk(false); setCheckPw(''); setPwErr('') }} title={`Iniziare la stagione ${next}?`}>
+        <div className="space-y-4">
+          <p className="p-3 rounded-xl bg-red-50 text-red-800 font-semibold">Dal {newDate ? fmtDate(newDate) : ''} tutte le {nTess} tessere attuali verranno azzerate e i corsisti non potranno entrare agli allenamenti finché non pagano di nuovo la quota. Pacchetti, presenze e storico restano invariati.</p>
+          <div>
+            <label className="label" htmlFor="checkpw">Per confermare, scrivi la password con cui accedi all'app</label>
+            <input id="checkpw" type="password" autoComplete="current-password" className="input" value={checkPw} onChange={e => { setCheckPw(e.target.value); setPwErr('') }} />
+            {pwErr && <p className="mt-2 text-red-600 font-semibold">{pwErr}</p>}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <button className="btn-ghost" onClick={() => { setAsk(false); setCheckPw(''); setPwErr('') }}>Annulla</button>
+            <button className="btn-danger" disabled={!checkPw || checking} onClick={confirmReset}>{checking ? 'Verifico…' : 'Azzera le tessere'}</button>
+          </div>
+        </div>
+      </Sheet>
       <Confirm open={cancel} onClose={() => setCancel(false)} title="Annullare la nuova stagione?" confirmLabel="Annulla programmazione"
         text="La stagione in corso continua e le tessere restano valide."
         onConfirm={async () => { await api.deleteSeason(upcoming!.label); await refresh(); toast('Programmazione annullata') }} />
