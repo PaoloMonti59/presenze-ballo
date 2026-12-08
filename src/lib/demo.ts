@@ -1,9 +1,9 @@
 // Modalità demo: dati finti salvati nel browser (usata solo senza Supabase configurato)
 import type { Api } from './api'
-import type { Student, Membership, Package, Training, Attendance } from './types'
+import type { Season, Student, Membership, Package, Training, Attendance } from './types'
 import { todayISO, addDays, currentSeason } from './format'
 
-interface Db { students: Student[]; memberships: Membership[]; packages: Package[]; trainings: Training[]; attendances: Attendance[] }
+interface Db { seasons?: Season[]; students: Student[]; memberships: Membership[]; packages: Package[]; trainings: Training[]; attendances: Attendance[] }
 const KEY = 'demo-db-v1'
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36)
 
@@ -72,6 +72,10 @@ export function demoApi(): Api {
     studentHistory: sid => wait(db.attendances.filter(a => a.student_id === sid).map(a => ({ ...a, training: tr(a.training_id) })).sort((a, b) => b.training.date.localeCompare(a.training.date))),
     trainingsWithAttendances: (section, from, to) => wait(db.trainings.filter(t => t.section === section && t.date >= from && t.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.slot.localeCompare(b.slot)).map(t => ({ ...t, attendances: db.attendances.filter(a => a.training_id === t.id) }))),
     packagesInRange: (section, from, to) => wait(db.packages.filter(p => p.section === section && p.purchased_on >= from && p.purchased_on <= to).map(p => ({ ...p, student_name: sname(p.student_id) }))),
+    listSeasons: () => wait(db.seasons ?? []),
+    addSeason: async s => { db.seasons = [...(db.seasons ?? []), s].sort((a, b) => a.start_date.localeCompare(b.start_date)); commit(); await wait(0) },
+    deleteSeason: async label => { db.seasons = (db.seasons ?? []).filter(x => x.label !== label); commit(); await wait(0) },
+    studentMemberships: sid => wait(db.memberships.filter(m => m.student_id === sid)),
     membershipsPaidInRange: (from, to) => wait(db.memberships.filter(m => m.quota_paid && m.quota_date && m.quota_date >= from && m.quota_date <= to).map(m => ({ ...m, student_name: sname(m.student_id) }))),
   }
 }

@@ -55,3 +55,4 @@ export interface Balance { student_id: string; section: Section; bought: number;
 export interface AttendanceWithTraining extends Attendance { training: Training }
 export interface TrainingWithAtt extends Training { attendances: Attendance[] }
 export interface PackageWithStudent extends Package { student_name: string }
+export interface Season { label: string; start_date: string }

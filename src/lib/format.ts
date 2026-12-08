@@ -46,3 +46,8 @@ export function parseAmount(s: string) {
   const n = parseFloat(s.replace(',', '.'))
   return isNaN(n) ? NaN : Math.round(n * 100) / 100
 }
+
+export function nextSeasonLabel(label: string) {
+  const y = parseInt(label.slice(0, 4)) + 1
+  return `${y}/${String((y + 1) % 100).padStart(2, '0')}`
+}

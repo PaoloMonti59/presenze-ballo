@@ -91,3 +91,13 @@ end $$;
 revoke all on students, memberships, packages, trainings, attendances, student_balances from anon;
 grant select, insert, update, delete on students, memberships, packages, trainings, attendances to authenticated;
 grant select on student_balances to authenticated;
+create table if not exists seasons (
+  label text primary key,
+  start_date date not null unique
+);
+alter table seasons enable row level security;
+drop policy if exists "auth_all" on seasons;
+create policy "auth_all" on seasons for all to authenticated using (true) with check (true);
+revoke all on seasons from anon;
+grant select, insert, update, delete on seasons to authenticated;
+

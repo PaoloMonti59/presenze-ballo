@@ -55,6 +55,14 @@ export function supabaseApi(): Api {
       const rows = await all((a, b) => sb.from('packages').select('*, student:students(name)').eq('section', section).gte('purchased_on', from).lte('purchased_on', to).order('purchased_on').range(a, b))
       return (rows as any[]).map(r => ({ ...r, student_name: r.student?.name ?? '' }))
     },
+    listSeasons: async () => {
+      const r = await sb.from('seasons').select('*').order('start_date')
+      if (r.error) return []
+      return r.data ?? []
+    },
+    addSeason: async s => { ok(await sb.from('seasons').insert(s)) },
+    deleteSeason: async label => { ok(await sb.from('seasons').delete().eq('label', label)) },
+    studentMemberships: async sid => ok(await sb.from('memberships').select('*').eq('student_id', sid)) ?? [],
     membershipsPaidInRange: async (from, to) => {
       const rows = await all((a, b) => sb.from('memberships').select('*, student:students(name)').eq('quota_paid', true).gte('quota_date', from).lte('quota_date', to).range(a, b))
       return (rows as any[]).map(r => ({ ...r, student_name: r.student?.name ?? '' }))

@@ -18,6 +18,7 @@ export default function StudentDetail() {
   const [student, setStudent] = useState<Student | null | undefined>(isNew ? null : undefined)
   const [packages, setPackages] = useState<Package[]>([])
   const [history, setHistory] = useState<AttendanceWithTraining[]>([])
+  const [allMemberships, setAllMemberships] = useState<Membership[]>([])
   const [pkgOpen, setPkgOpen] = useState(false)
   const [delPkg, setDelPkg] = useState<Package | null>(null)
   const [delStudent, setDelStudent] = useState(false)
@@ -25,8 +26,8 @@ export default function StudentDetail() {
 
   const load = useCallback(async () => {
     if (isNew) return
-    const [s, p, h] = await Promise.all([api.getStudent(id!), api.listPackages(id!), api.studentHistory(id!)])
-    setStudent(s); setPackages(p); setHistory(h)
+    const [s, p, h, ms] = await Promise.all([api.getStudent(id!), api.listPackages(id!), api.studentHistory(id!), api.studentMemberships(id!)])
+    setStudent(s); setPackages(p); setHistory(h); setAllMemberships(ms)
   }, [id, isNew])
   useEffect(() => { load() }, [load])
 
@@ -89,9 +90,9 @@ export default function StudentDetail() {
       <InfoForm key={student?.id ?? 'new'} student={student} defaultSection={section} onSaved={async s => { await refresh(); if (isNew) nav(`/${section}/corsisti/${s.id}`, { replace: true }); else setStudent(s) }} />
 
       {student && <SeasonForm key={student.id + season} studentId={student.id} season={season} current={memberships.get(student.id)} certExpiry={student.cert_expiry}
-        onSaved={refresh} onCert={async cert => { const s = await api.saveStudent({ ...student, cert_expiry: cert }); setStudent(s); await refresh() }} />}
+        onSaved={async () => { await refresh(); setAllMemberships(await api.studentMemberships(student.id)) }} onCert={async cert => { const s = await api.saveStudent({ ...student, cert_expiry: cert }); setStudent(s); await refresh() }} />}
 
-      {student && <Payments packages={packages} history={history} membership={memberships.get(student.id)} />}
+      {student && <Payments packages={packages} history={history} memberships={allMemberships} />}
 
       {student && (
         <section className="card p-4">
@@ -236,13 +237,13 @@ function SeasonForm({ studentId, season, current, certExpiry, onSaved, onCert }:
   )
 }
 
-function Payments({ packages, history, membership }: { packages: Package[]; history: AttendanceWithTraining[]; membership?: Membership }) {
+function Payments({ packages, history, memberships }: { packages: Package[]; history: AttendanceWithTraining[]; memberships: Membership[] }) {
   const [all, setAll] = useState(false)
   type Row = { key: string; date: string; label: string; detail: string; amount: number; method: string | null }
   const rows: Row[] = [
     ...packages.map(p => ({ key: 'p' + p.id, date: p.purchased_on, label: `Pacchetto ${p.size} ingressi`, detail: sectionLabel[p.section], amount: Number(p.price), method: p.method })),
     ...history.filter(h => h.kind === 'singolo').map(h => ({ key: 'a' + h.id, date: h.training.date, label: 'Ingresso singolo', detail: `${sectionLabel[h.training.section]} · ${slotLabel[h.training.slot]}`, amount: Number(h.amount), method: h.method })),
-    ...(membership?.quota_paid ? [{ key: 'q', date: membership.quota_date ?? '', label: `Quota associativa ${membership.season}`, detail: 'Tessera', amount: Number(membership.quota_amount ?? 0), method: membership.quota_method }] : []),
+    ...memberships.filter(m => m.quota_paid).map(m => ({ key: 'q' + m.season, date: m.quota_date ?? '', label: `Quota associativa ${m.season}`, detail: 'Tessera', amount: Number(m.quota_amount ?? 0), method: m.quota_method })),
   ].sort((a, b) => b.date.localeCompare(a.date))
   const total = rows.reduce((v, r) => v + r.amount, 0)
   return (

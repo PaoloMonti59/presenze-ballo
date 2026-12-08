@@ -2,9 +2,21 @@ import { useEffect, useState } from 'react'
 import { supabase, isDemo } from '../lib/supabase'
 import { toast } from '../components/ui'
 import { useStore } from '../lib/store'
+import { api } from '../lib'
+import { Confirm } from '../components/ui'
+import { fmtDate, nextSeasonLabel, todayISO } from '../lib/format'
 
 export default function Settings() {
-  const { season } = useStore()
+  const { season, seasonStart, upcoming, refresh, memberships } = useStore()
+  const [newDate, setNewDate] = useState(todayISO())
+  const [ask, setAsk] = useState(false)
+  const [cancel, setCancel] = useState(false)
+  const next = nextSeasonLabel(upcoming?.label ?? season)
+  const nTess = [...memberships.values()].filter(m => m.quota_paid).length
+  async function startSeason() {
+    try { await api.addSeason({ label: next, start_date: newDate }); await refresh(); toast(newDate <= todayISO() ? `Stagione ${next} iniziata: tessere azzerate` : `Stagione ${next} programmata dal ${fmtDate(newDate)}`) }
+    catch (e) { toast('Errore: ' + (e as Error).message, true) }
+  }
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -21,8 +33,30 @@ export default function Settings() {
       <section className="card p-4 space-y-1">
         <p className="text-muted text-sm font-semibold">Accesso come</p>
         <p className="font-bold text-lg break-all">{isDemo ? 'Modalità prova' : email}</p>
-        <p className="text-muted">Stagione corrente: {season}</p>
       </section>
+      <section className="card p-4 space-y-3">
+        <h2 className="text-lg font-bold">Stagione sportiva</h2>
+        <p>Stagione in corso: <b>{season}</b>{seasonStart && <> (dal {fmtDate(seasonStart)})</>} · {nTess} tesserati</p>
+        {upcoming ? (
+          <div className="rounded-xl bg-amber-50 p-3 space-y-2">
+            <p className="font-semibold text-amber-900">La stagione {upcoming.label} inizierà il {fmtDate(upcoming.start_date)}: da quel giorno tutte le tessere risulteranno da rinnovare.</p>
+            <button className="btn-ghost w-full" onClick={() => setCancel(true)}>Annulla questa programmazione</button>
+          </div>
+        ) : (
+          <>
+            <p className="text-muted">Quando la stagione è finita, scegli la data di inizio della nuova: da quel giorno tutti risulteranno <b>non tesserati</b> e andrà rispuntata la quota associativa. Lo storico delle quote pagate resta salvato.</p>
+            <div><label className="label" htmlFor="sdate">Inizio stagione {next}</label>
+              <input id="sdate" type="date" className="input" min={seasonStart ?? undefined} value={newDate} onChange={e => setNewDate(e.target.value)} /></div>
+            <button className="btn-danger w-full" disabled={!newDate || (!!seasonStart && newDate <= seasonStart)} onClick={() => setAsk(true)}>Azzera le tessere</button>
+          </>
+        )}
+      </section>
+      <Confirm open={ask} onClose={() => setAsk(false)} title={`Iniziare la stagione ${next}?`} confirmLabel="Sì, azzera le tessere"
+        text={`Dal ${newDate ? fmtDate(newDate) : ''} tutte le ${nTess} tessere attuali verranno azzerate e i corsisti non potranno entrare agli allenamenti finché non paghi di nuovo la quota. Pacchetti, presenze e storico restano invariati.`}
+        onConfirm={startSeason} />
+      <Confirm open={cancel} onClose={() => setCancel(false)} title="Annullare la nuova stagione?" confirmLabel="Annulla programmazione"
+        text="La stagione in corso continua e le tessere restano valide."
+        onConfirm={async () => { await api.deleteSeason(upcoming!.label); await refresh(); toast('Programmazione annullata') }} />
       {!isDemo && (
         <section className="card p-4 space-y-3">
           <h2 className="text-lg font-bold">Cambia password</h2>
