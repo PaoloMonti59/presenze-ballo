@@ -6,7 +6,7 @@ import { useSection } from '../components/Layout'
 import type { Attendance, Method, Student, Training } from '../lib/types'
 import { euro, fmtDay, parseAmount, slotLabel } from '../lib/format'
 import { BalanceBadge, Confirm, Segmented, Sheet, Spinner, WarningIcon, toast } from '../components/ui'
-import { IBack, ICheck, IPackage, ISearch, ITrash, IX, IPlus, IEuro } from '../components/Icons'
+import { IBack, ICheck, IPackage, ISearch, ITrash, IX, IEuro } from '../components/Icons'
 import PackageForm from '../components/PackageForm'
 
 type Filter = 'tutti' | 'presenti' | 'mancanti'
@@ -128,7 +128,6 @@ export default function TrainingDetail() {
         })}
       </ul>
       {list.length === 0 && <p className="text-center text-muted py-6">Nessun corsista trovato.</p>}
-      <Link to={`/${section}/corsisti/nuovo`} className="btn-ghost w-full"><IPlus /> Aggiungi un nuovo corsista</Link>
 
       <SingleSheet student={single} onClose={() => setSingle(null)} onSave={(amount, method) => { const s = single!; setSingle(null); mark(s, { kind: 'singolo', amount, method }) }} section={section} />
       <Sheet open={!!pkg} onClose={() => setPkg(null)} title={pkg ? `Nuovo pacchetto · ${pkg.name}` : ''}>
