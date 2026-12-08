@@ -1,0 +1,68 @@
+import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useStore } from '../lib/store'
+import { useSection } from '../components/Layout'
+import { BalanceBadge, Empty, Segmented, Spinner, WarningIcon } from '../components/ui'
+import { IPlus, ISearch, IX, IRight } from '../components/Icons'
+import { downloadCsv } from '../lib/csv'
+import { sectionLabel } from '../lib/format'
+
+type F = 'tutti' | 'esauriti' | 'avvisi'
+export default function Students() {
+  const section = useSection()
+  const { students, loading, remaining, hasPackages, warnings, memberships } = useStore()
+  const [params, setParams] = useSearchParams()
+  const filter = (params.get('filtro') as F) || 'tutti'
+  const [q, setQ] = useState('')
+  const [inactive, setInactive] = useState(false)
+  const base = useMemo(() => students.filter(s => inactive ? !s.active : (s.active && s.sections.includes(section))), [students, section, inactive])
+  const list = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+    return base.filter(s => words.every(w => s.name.toLowerCase().includes(w) || (s.phone ?? '').includes(w)))
+      .filter(s => filter === 'tutti' || (filter === 'esauriti' ? (!hasPackages(s.id, section) || remaining(s.id, section) <= 0) : warnings(s).length > 0))
+  }, [base, q, filter, section, hasPackages, remaining, warnings])
+
+  function exportCsv() {
+    downloadCsv(`corsisti-${section}.csv`, [
+      ['Nome', 'Telefono', 'Ingressi residui', 'Certificato scade', 'Quota pagata', 'Iscrizione', 'Privacy', 'Note'],
+      ...list.map(s => { const m = memberships.get(s.id); return [s.name, s.phone, hasPackages(s.id, section) ? remaining(s.id, section) : 'nessun pacchetto', s.cert_expiry, m?.quota_paid ? 'sì' : 'no', m?.iscrizione ? 'sì' : 'no', m?.privacy ? 'sì' : 'no', s.notes] }),
+    ])
+  }
+  if (loading) return <Spinner />
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-extrabold">{inactive ? 'Non attivi' : 'Corsisti'} <span className="text-muted font-semibold text-lg">({base.length})</span></h1>
+        <Link to={`/${section}/corsisti/nuovo`} className="btn-primary"><IPlus /> Nuovo</Link>
+      </div>
+      <div className="sticky top-[68px] z-20 bg-page pt-1 pb-2 space-y-2 -mx-4 px-4">
+        <div className="relative">
+          <ISearch className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input className="input pl-11 pr-11" placeholder="Cerca per nome o telefono…" value={q} onChange={e => setQ(e.target.value)} type="search" aria-label="Cerca" />
+          {q && <button className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-muted" onClick={() => setQ('')} aria-label="Cancella ricerca"><IX width={20} /></button>}
+        </div>
+        <Segmented value={filter} onChange={v => setParams(v === 'tutti' ? {} : { filtro: v })} options={[{ value: 'tutti', label: 'Tutti' }, { value: 'esauriti', label: 'Senza ingressi' }, { value: 'avvisi', label: 'Avvisi' }]} />
+      </div>
+      <ul className="space-y-2">
+        {list.map(s => (
+          <li key={s.id}>
+            <Link to={`/${section}/corsisti/${s.id}`} className="card flex items-center gap-3 p-3 sm:p-4">
+              <div className="flex-1 min-w-0">
+                <div className="font-bold flex items-center gap-1.5"><span className="truncate">{s.name}</span><WarningIcon student={s} /></div>
+                {filter === 'avvisi' ? <div className="text-sm text-amber-700 font-semibold">{warnings(s).join(' · ')}</div>
+                  : s.phone && <div className="text-sm text-muted">{s.phone}</div>}
+              </div>
+              <BalanceBadge studentId={s.id} section={section} />
+              <IRight className="text-muted shrink-0" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {list.length === 0 && <Empty>Nessun corsista {q ? 'trovato' : 'in questo elenco'}.</Empty>}
+      <div className="flex flex-col sm:flex-row gap-2 pt-2">
+        <button className="btn-ghost flex-1" onClick={() => setInactive(!inactive)}>{inactive ? `Torna ai corsisti di ${sectionLabel[section]}` : 'Mostra non attivi / archivio'}</button>
+        <button className="btn-ghost flex-1" onClick={exportCsv}>Esporta elenco (Excel)</button>
+      </div>
+    </div>
+  )
+}
