@@ -10,7 +10,7 @@ import { IBack, IRight, IDownload } from '../components/Icons'
 import { useStore } from '../lib/store'
 
 type Mode = 'giorno' | 'periodo'
-const colors: Record<string, string> = { bg: 'bg-[rgb(91_61_245)]', folk: 'bg-[rgb(234_88_12)]', quota: 'bg-emerald-600' }
+const colors: Record<string, string> = { bg: 'bg-[rgb(79_125_140)]', folk: 'bg-[rgb(112_142_104)]', quota: 'bg-[rgb(176_141_87)]' }
 
 export default function Accounting() {
   const { seasonStart } = useStore()

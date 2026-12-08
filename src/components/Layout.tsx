@@ -35,7 +35,7 @@ export default function Layout() {
           <div className="flex-1 grid grid-cols-2 gap-1 p-1 bg-black/5 rounded-xl max-w-md">
             {(['bg', 'folk'] as Section[]).map(s => (
               <button key={s} onClick={() => switchTo(s)}
-                className={`min-h-[44px] rounded-lg font-bold text-[15px] leading-tight px-2 transition ${section === s ? (s === 'bg' ? 'bg-[rgb(91_61_245)] text-white shadow' : 'bg-[rgb(234_88_12)] text-white shadow') : 'text-muted'}`}>
+                className={`min-h-[44px] rounded-lg font-bold text-[15px] leading-tight px-2 transition ${section === s ? (s === 'bg' ? 'bg-[rgb(79_125_140)] text-white shadow' : 'bg-[rgb(112_142_104)] text-white shadow') : 'text-muted'}`}>
                 {sectionLabel[s]}
               </button>
             ))}

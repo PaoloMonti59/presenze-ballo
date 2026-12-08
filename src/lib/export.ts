@@ -41,7 +41,7 @@ export async function exportPdf(list: Tx[], from: string, to: string) {
     startY: 37, head: [['Voce', 'Movimenti', 'Contanti', 'Carta/Bancomat', 'Totale']],
     body: [...GROUPS.map(g => { const t = totals(list.filter(x => groupOf(x) === g.key)); return [g.label, String(t.n), eur(t.contanti), eur(t.carta), eur(t.totale)] })],
     foot: [['TOTALE GENERALE', String(tot.n), eur(tot.contanti), eur(tot.carta), eur(tot.totale)]],
-    theme: 'grid', headStyles: { fillColor: [91, 61, 245] }, footStyles: { fillColor: [23, 23, 37], halign: 'right' },
+    theme: 'grid', headStyles: { fillColor: [79, 125, 140] }, footStyles: { fillColor: [40, 48, 52], halign: 'right' },
     columnStyles: { 1: { halign: 'center' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } },
   })
   for (const g of GROUPS) {
@@ -54,7 +54,7 @@ export async function exportPdf(list: Tx[], from: string, to: string) {
       startY: y + 3, head: [['Data', 'Tesserato', 'Descrizione', 'Metodo', 'Importo']],
       body: rows.length ? rows.map(r => [fmtDate(r.date, { day: '2-digit', month: '2-digit', year: 'numeric' }), r.student_name, r.detail, methodText(r.method), eur(r.amount)]) : [['', 'Nessun movimento', '', '', '']],
       foot: [['', '', '', 'Contanti', eur(t.contanti)], ['', '', '', 'Carta/Bancomat', eur(t.carta)], ['', '', '', 'Totale', eur(t.totale)]],
-      theme: 'striped', headStyles: { fillColor: g.key === 'folk' ? [234, 88, 12] : g.key === 'bg' ? [91, 61, 245] : [5, 150, 105] },
+      theme: 'striped', headStyles: { fillColor: g.key === 'folk' ? [112, 142, 104] : g.key === 'bg' ? [79, 125, 140] : [176, 141, 87] },
       footStyles: { fillColor: [245, 245, 250], textColor: 20, halign: 'right' }, columnStyles: { 4: { halign: 'right' } },
     })
   }
