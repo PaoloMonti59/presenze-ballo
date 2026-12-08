@@ -1,21 +1,35 @@
 # Presenze Scuola di Ballo
 
-Web app (React + Vite + TypeScript + Tailwind + Supabase) per gestire presenze, pacchetti e incassi delle sezioni **Balli di gruppo** e **Folk romagnolo**.
+Web app per gestire tesserati, pacchetti di ingressi, presenze agli allenamenti e contabilità delle sezioni **Balli di gruppo** e **Folk romagnolo**.
 
-## Cartelle
-- `src/` codice dell'app. Colori e font si cambiano in `src/index.css` (blocco "TEMA").
-- `supabase/schema.sql` tabelle, vista ingressi residui e regole di sicurezza (RLS: solo utenti autenticati).
-- `supabase/seed.sql` importazione dei corsisti dal file Excel 2026/27 (generato da `students.json`).
+- **App online:** https://paolomonti59.github.io/presenze-ballo/
+- **Guida d'uso:** [GUIDA.md](GUIDA.md)
 
-## Messa online
-- Il sito è pubblicato con **GitHub Pages** da `.github/workflows/deploy.yml` a ogni modifica del ramo `main`.
-- `.env.production` contiene URL e publishable key di Supabase (chiavi pubbliche: i dati sono protetti dalle regole RLS e dal login).
-- Database: esegui `supabase/schema.sql` nell'SQL Editor di Supabase; disattiva le nuove registrazioni e crea l'utente da Authentication.
+## Tecnologie
+React + Vite + TypeScript + Tailwind CSS, database e login su **Supabase** (progetto "App Ballo"), pubblicazione su **GitHub Pages**.
 
-Senza variabili Supabase l'app parte in **modalità prova** con dati finti salvati nel browser.
+## Struttura
+- `src/pages/` schermate: Home, Allenamenti, Presenze, Corsisti, Scheda corsista, Riepilogo, Contabilità, Account
+- `src/lib/` accesso ai dati (`supabase.ts`), modalità prova (`demo.ts`), store, formattazione, conti (`accounting.ts`) ed esportazioni PDF/Excel (`export.ts`)
+- `src/index.css` blocco **TEMA**: colori e font dell'app
+- `supabase/schema.sql` schema completo del database (tabelle, vista ingressi residui, regole RLS)
+- `.github/workflows/deploy.yml` pubblica l'app a ogni modifica del ramo `main`
+
+## Database (Supabase)
+Tabelle: `students` (anagrafica: cognome, nome, sesso, data di nascita, telefono, sezioni, scadenza certificato), `memberships` (tessera associativa per stagione: quota, data, metodo), `seasons` (stagioni sportive e data di inizio), `packages` (pacchetti di ingressi per sezione), `trainings` (allenamenti), `attendances` (presenze: da pacchetto o ingresso singolo). La vista `student_balances` calcola gli ingressi residui per corsista e sezione.
+
+Tutte le tabelle hanno RLS attiva: leggono e scrivono solo gli utenti autenticati. Le nuove registrazioni sono disattivate: gli accessi si creano da Supabase → Authentication → Users.
+
+Le modifiche al database si applicano incollando file SQL in Supabase → SQL Editor. `.env.production` contiene URL e publishable key (chiavi pubbliche, i dati sono protetti da RLS e login).
+
+## Regole del progetto
+- Il repository è **pubblico**: non caricare mai dati personali dei corsisti (export, `seed.sql`, file Excel) né chiavi segrete (service_role / secret).
+- App pensata prima di tutto per smartphone: ogni modifica va controllata su schermo mobile.
+- Testi dell'app in italiano.
 
 ## Sviluppo
 ```
 npm install
-npm run dev
+npm run dev      # senza .env parte in modalità prova con dati finti
+npm run build
 ```
