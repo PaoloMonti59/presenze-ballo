@@ -15,7 +15,7 @@ export default function TrainingDetail() {
   const section = useSection()
   const { id } = useParams()
   const nav = useNavigate()
-  const { students, remaining, hasPackages, refresh } = useStore()
+  const { students, remaining, hasPackages, refresh, memberships } = useStore()
   const [training, setTraining] = useState<Training | null | undefined>()
   const [att, setAtt] = useState<Map<string, Attendance>>(new Map())
   const [q, setQ] = useState('')
@@ -35,10 +35,10 @@ export default function TrainingDetail() {
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     return students
-      .filter(s => (s.active && s.sections.includes(section)) || att.has(s.id))
+      .filter(s => (s.sections.includes(section) && !!memberships.get(s.id)?.quota_paid) || att.has(s.id))
       .filter(s => words.every(w => s.name.toLowerCase().includes(w)))
       .filter(s => filter === 'tutti' || (filter === 'presenti') === att.has(s.id))
-  }, [students, section, q, filter, att])
+  }, [students, section, q, filter, att, memberships])
 
   const totals = useMemo(() => {
     const v = [...att.values()]
@@ -127,7 +127,8 @@ export default function TrainingDetail() {
           )
         })}
       </ul>
-      {list.length === 0 && <p className="text-center text-muted py-6">Nessun corsista trovato.</p>}
+      {list.length === 0 && <p className="text-center text-muted py-6">Nessun tesserato trovato.</p>}
+      <p className="text-center text-sm text-muted">Qui compaiono solo i tesserati: per far entrare qualcuno, segna prima la quota associativa nella sua scheda.</p>
 
       <SingleSheet student={single} onClose={() => setSingle(null)} onSave={(amount, method) => { const s = single!; setSingle(null); mark(s, { kind: 'singolo', amount, method }) }} section={section} />
       <Sheet open={!!pkg} onClose={() => setPkg(null)} title={pkg ? `Nuovo pacchetto · ${pkg.name}` : ''}>

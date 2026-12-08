@@ -141,7 +141,7 @@ function InfoForm({ student, defaultSection, onSaved }: { student: Student | nul
   const [birth, setBirth] = useState(student?.birth_date ?? '')
   const [gender, setGender] = useState<'M' | 'F' | ''>(student?.gender ?? '')
   const [sections, setSections] = useState<Section[]>(student?.sections ?? [defaultSection])
-  const [active, setActive] = useState(student?.active ?? true)
+  const active = student?.active ?? true
   const [notes, setNotes] = useState(student?.notes ?? '')
   const [busy, setBusy] = useState(false)
   const dirty = !student || name !== student.name || clean(lastName) !== (student.last_name ?? '') || clean(firstName) !== (student.first_name ?? '') || phone !== (student.phone ?? '') || birth !== (student.birth_date ?? '') || gender !== (student.gender ?? '') || notes !== (student.notes ?? '') || active !== student.active || sections.join() !== student.sections.join()
@@ -182,9 +182,6 @@ function InfoForm({ student, defaultSection, onSaved }: { student: Student | nul
           ))}
         </div>
       </div>
-      <label className="flex items-center gap-3 font-semibold min-h-[44px]">
-        <input type="checkbox" className="w-5 h-5" checked={active} onChange={e => setActive(e.target.checked)} /> Attivo (compare negli allenamenti)
-      </label>
       <div><label className="label" htmlFor="snotes">Note</label>
         <textarea id="snotes" className="input py-3 min-h-[80px]" value={notes} onChange={e => setNotes(e.target.value)} /></div>
       <button className="btn-primary w-full" onClick={save} disabled={busy || !dirty}>{student ? 'Salva modifiche' : 'Aggiungi corsista'}</button>

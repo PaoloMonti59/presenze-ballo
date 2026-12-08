@@ -16,7 +16,7 @@ export default function Students() {
   const [q, setQ] = useState('')
   const [scope, setScopeState] = useState<Scope>((localStorage.getItem('scope') as Scope) || 'sezione')
   const setScope = (v: Scope) => { localStorage.setItem('scope', v); setScopeState(v) }
-  const base = useMemo(() => students.filter(s => scope === 'tutti' ? true : scope === 'tesserati' ? (s.sections.includes(section) && !!memberships.get(s.id)?.quota_paid) : (s.active && s.sections.includes(section))), [students, section, scope, memberships])
+  const base = useMemo(() => students.filter(s => scope === 'tutti' ? true : scope === 'tesserati' ? (s.sections.includes(section) && !!memberships.get(s.id)?.quota_paid) : s.sections.includes(section)), [students, section, scope, memberships])
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     return base.filter(s => words.every(w => s.name.toLowerCase().includes(w) || (s.phone ?? '').includes(w)))
@@ -43,7 +43,7 @@ export default function Students() {
           {q && <button className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-muted" onClick={() => setQ('')} aria-label="Cancella ricerca"><IX width={20} /></button>}
         </div>
         <select className="input font-semibold" value={scope} onChange={e => setScope(e.target.value as Scope)} aria-label="Quali contatti mostrare">
-          <option value="sezione">Mostra: corsisti attivi</option>
+          <option value="sezione">Mostra: tutti di questa sezione</option>
           <option value="tesserati">Mostra: solo tesserati {season}</option>
           <option value="tutti">Mostra: tutti i contatti</option>
         </select>
