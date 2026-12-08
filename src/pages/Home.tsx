@@ -86,7 +86,7 @@ export default function Home() {
 }
 
 function Tile({ to, onClick, icon, value, label, tone, className = '' }: { to: string; onClick?: () => void; icon: ReactNode; value?: number | string; label: string; tone?: 'warn' | 'main'; className?: string }) {
-  const c = tone === 'main' ? 'bg-brand text-white' : tone === 'warn' && Number(value) > 0 ? 'bg-amber-50 text-amber-800 border-2 border-amber-200' : 'bg-brand-soft text-brand border-2 border-brand/15'
+  const c = tone === 'main' ? 'bg-brand text-white' : tone === 'warn' && Number(value) > 0 ? 'warn-tile border-2' : 'bg-brand-soft text-brand border-2 border-brand/15'
   return (
     <Link to={to} onClick={onClick} className={`rounded-2xl p-3 min-h-[96px] flex flex-col justify-between gap-1 active:scale-[0.98] transition ${c} ${className}`}>
       <div className="flex items-center gap-1.5">
