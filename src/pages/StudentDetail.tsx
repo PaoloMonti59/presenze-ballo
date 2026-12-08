@@ -5,7 +5,7 @@ import { useStore } from '../lib/store'
 import { useSection } from '../components/Layout'
 import type { AttendanceWithTraining, Membership, Method, Package, Section, Student } from '../lib/types'
 import { SECTIONS, certStatus, daysUntil, euro, fmtDate, parseAmount, sectionLabel, slotLabel, todayISO } from '../lib/format'
-import { BalanceBadge, Confirm, Segmented, Sheet, Spinner, toast } from '../components/ui'
+import { BalanceBadge, MedCross, Confirm, Segmented, Sheet, Spinner, toast } from '../components/ui'
 import { IBack, IPhone, IPlus, ITrash, IAlert } from '../components/Icons'
 import PackageForm from '../components/PackageForm'
 
@@ -43,8 +43,8 @@ export default function StudentDetail() {
           <h1 className="text-2xl font-extrabold leading-tight">{isNew ? 'Nuovo corsista' : student!.name}</h1>
           {student && <div className="flex flex-wrap gap-1.5 mt-1">
             {memberships.get(student.id)?.quota_paid ? <span className="chip bg-emerald-600 text-white">TESSERATO</span> : <span className="chip bg-red-100 text-red-700">NON TESSERATO</span>}
-            {certStatus(student.cert_expiry) === 'expired' && <span className="chip bg-red-600 text-white">CERTIFICATO SCADUTO</span>}
-            {certStatus(student.cert_expiry) === 'soon' && <span className="chip bg-amber-400 text-amber-950">CERTIFICATO IN SCADENZA</span>}
+            {certStatus(student.cert_expiry) === 'expired' && <span className="chip bg-red-600 text-white"><MedCross color="#fff" size={14} />CERTIFICATO SCADUTO</span>}
+            {certStatus(student.cert_expiry) === 'soon' && <span className="chip bg-amber-400 text-amber-950"><MedCross color="#78350f" size={14} />SCADE TRA {daysUntil(student.cert_expiry!)} GIORNI</span>}
           </div>}
         </div>
         {student?.phone && <a href={`tel:${student.phone.replace(/[^\d+]/g, '')}`} className="btn-ghost px-3" aria-label="Chiama"><IPhone width={20} /></a>}

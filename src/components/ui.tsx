@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { IX, IAlert } from './Icons'
 import { useStore } from '../lib/store'
 import type { Section, Student } from '../lib/types'
+import { certStatus, daysUntil } from '../lib/format'
 
 export function BalanceBadge({ studentId, section, size = 'md' }: { studentId: string; section: Section; size?: 'md' | 'lg' }) {
   const { remaining, hasPackages } = useStore()
@@ -13,11 +14,23 @@ export function BalanceBadge({ studentId, section, size = 'md' }: { studentId: s
   return <span className={`chip bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300 ${cls}`}>{r} ingressi</span>
 }
 
+export function MedCross({ color, size = 20 }: { color: string; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill={color} /></svg>
+}
+
 export function WarningIcon({ student }: { student: Student }) {
-  const { warnings } = useStore()
-  const w = warnings(student)
-  if (!w.length) return null
-  return <span title={w.join(' · ')} aria-label={w.join(' · ')} className="text-amber-600 inline-flex shrink-0"><IAlert width={20} height={20} /></span>
+  const { memberships } = useStore()
+  const c = certStatus(student.cert_expiry)
+  const other: string[] = []
+  if (c === 'missing') other.push('Certificato mancante')
+  if (!memberships.get(student.id)?.quota_paid) other.push('Non tesserato')
+  return (
+    <span className="inline-flex items-center gap-1.5 shrink-0">
+      {c === 'expired' && <span title="Certificato medico scaduto" aria-label="Certificato medico scaduto" className="inline-flex"><MedCross color="#dc2626" /></span>}
+      {c === 'soon' && <span title="Certificato medico in scadenza" aria-label={`Certificato in scadenza tra ${daysUntil(student.cert_expiry!)} giorni`} className="inline-flex items-center gap-0.5 text-[13px] font-bold text-amber-600 whitespace-nowrap"><MedCross color="#f59e0b" />{daysUntil(student.cert_expiry!)} gg</span>}
+      {other.length > 0 && <span title={other.join(' · ')} aria-label={other.join(' · ')} className="text-amber-600 inline-flex"><IAlert width={18} height={18} /></span>}
+    </span>
+  )
 }
 
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
