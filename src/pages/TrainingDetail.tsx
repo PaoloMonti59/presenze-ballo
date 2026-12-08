@@ -35,9 +35,10 @@ export default function TrainingDetail() {
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     return students
-      .filter(s => (s.sections.includes(section) && !!memberships.get(s.id)?.quota_paid) || att.has(s.id))
+      .filter(s => s.sections.includes(section) || att.has(s.id))
       .filter(s => words.every(w => s.name.toLowerCase().includes(w)))
       .filter(s => filter === 'tutti' || (filter === 'presenti') === att.has(s.id))
+      .sort((a, b) => Number(!memberships.get(a.id)?.quota_paid) - Number(!memberships.get(b.id)?.quota_paid))
   }, [students, section, q, filter, att, memberships])
 
   const totals = useMemo(() => {
@@ -93,8 +94,22 @@ export default function TrainingDetail() {
       </div>
 
       <ul className="space-y-2">
-        {list.map(s => {
+        {list.map((s, i) => {
           const a = att.get(s.id)
+          const paid = !!memberships.get(s.id)?.quota_paid
+          const firstUnpaid = !paid && (i === 0 || !!memberships.get(list[i - 1].id)?.quota_paid)
+          if (!paid && !a) return (
+            <li key={s.id}>
+              {firstUnpaid && <h3 className="font-bold text-muted uppercase text-sm tracking-wide mt-6 mb-2">Non tesserati</h3>}
+              <div className="card p-3 sm:p-4 bg-black/[.03] opacity-90">
+                <Link to={`/${section}/corsisti/${s.id}`} className="font-bold text-[17px] text-muted">{s.name}</Link>
+                <p className="mt-2 flex items-start gap-2 text-red-700 font-semibold">
+                  <IX className="shrink-0 mt-0.5" width={20} />
+                  <span>Non può essere selezionato: non ha ancora pagato la tessera associativa. <Link to={`/${section}/corsisti/${s.id}`} className="underline">Apri la scheda</Link></span>
+                </p>
+              </div>
+            </li>
+          )
           const r = remaining(s.id, section)
           const empty = !hasPackages(s.id, section) || r <= 0
           return (
@@ -127,8 +142,7 @@ export default function TrainingDetail() {
           )
         })}
       </ul>
-      {list.length === 0 && <p className="text-center text-muted py-6">Nessun tesserato trovato.</p>}
-      <p className="text-center text-sm text-muted">Qui compaiono solo i tesserati: per far entrare qualcuno, segna prima la quota associativa nella sua scheda.</p>
+      {list.length === 0 && <p className="text-center text-muted py-6">Nessun corsista trovato.</p>}
 
       <SingleSheet student={single} onClose={() => setSingle(null)} onSave={(amount, method) => { const s = single!; setSingle(null); mark(s, { kind: 'singolo', amount, method }) }} section={section} />
       <Sheet open={!!pkg} onClose={() => setPkg(null)} title={pkg ? `Nuovo pacchetto · ${pkg.name}` : ''}>
