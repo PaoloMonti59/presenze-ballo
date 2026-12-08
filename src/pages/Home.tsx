@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../lib/store'
 import { api, isDemo } from '../lib'
-import { sectionLabel, todayISO, fmtDay, slotLabel } from '../lib/format'
+import { sectionLabel, todayISO, fmtDay, slotLabel, addDays } from '../lib/format'
 import type { Section, Training } from '../lib/types'
 import { ICalendar, IUsers, IAlert, IRight, ISettings, IPlay, IBadge, IDone } from '../components/Icons'
 import { Spinner } from '../components/ui'
@@ -16,9 +16,10 @@ export default function Home() {
   const from = seasonStart ?? `${season.slice(0, 4)}-09-01`
   useEffect(() => {
     const t = todayISO()
-    Promise.all(SECTIONS.map(s => api.listTrainings(s, from, t))).then(([bg, folk]) => {
-      setToday({ bg: bg.filter(x => x.date === t), folk: folk.filter(x => x.date === t) })
-      setDone({ bg: bg.length, folk: folk.length })
+    const next = (l: Training[]) => l.filter(x => x.date >= t).sort((a, b) => a.date.localeCompare(b.date) || a.slot.localeCompare(b.slot))
+    Promise.all(SECTIONS.map(s => api.listTrainings(s, from, '2999-12-31'))).then(([bg, folk]) => {
+      setToday({ bg: next(bg), folk: next(folk) })
+      setDone({ bg: bg.filter(x => x.date <= t).length, folk: folk.filter(x => x.date <= t).length })
     })
   }, [from])
   if (loading) return <Spinner />
@@ -55,14 +56,20 @@ export default function Home() {
                   <Tile to={`/${s}/allenamenti?nuovo=1`} onClick={go} icon={<IPlay width={26} height={26} />} label="Avvia allenamento" tone="main" className="col-span-3 sm:col-span-1" />
                 </div>
                 <div className="space-y-2">
-                  {today[s].length > 0 && <p className="text-sm font-bold text-muted uppercase tracking-wide px-1">Allenamenti di oggi</p>}
-                  {today[s].length > 0 ? today[s].map(t => (
+                  {today[s].length > 0 && <p className="text-sm font-bold text-muted uppercase tracking-wide px-1">Prossimi allenamenti</p>}
+                  {today[s].length > 0 ? today[s].slice(0, 3).map(t => (
                     <Link key={t.id} to={`/${s}/allenamenti/${t.id}`} onClick={go} className="flex items-center gap-2.5 p-3 rounded-xl border-2 border-brand/25 bg-brand-soft text-brand font-bold">
-                      <ICalendar className="shrink-0" /> <span className="min-w-0"><span className="block truncate">{slotLabel[t.slot]}</span>{t.group_name && <span className="block truncate text-sm font-semibold opacity-80">{t.group_name}</span>}</span> <span className="ml-auto whitespace-nowrap">Presenze</span><IRight className="shrink-0" />
+                      <ICalendar className="shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block truncate">{dayName(t.date)} · {slotLabel[t.slot]}</span>
+                        {t.group_name && <span className="block truncate text-sm font-semibold opacity-80">{t.group_name}</span>}
+                      </span>
+                      <span className="ml-auto whitespace-nowrap hidden sm:inline">Presenze</span><IRight className="shrink-0 ml-auto sm:ml-0" />
                     </Link>
                   )) : (
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-black/5 font-semibold text-muted"><ICalendar className="shrink-0" /> Nessun allenamento oggi</div>
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-black/5 font-semibold text-muted"><ICalendar className="shrink-0" /> Nessun allenamento in programma</div>
                   )}
+                  {today[s].length > 3 && <Link to={`/${s}/allenamenti`} onClick={go} className="flex items-center justify-end gap-1 px-1 text-sm font-bold text-brand">Altri {today[s].length - 3} in Allenamenti <IRight width={18} height={18} /></Link>}
                 </div>
               </div>
             </div>
@@ -89,6 +96,14 @@ function Tile({ to, onClick, icon, value, label, tone, className = '' }: { to: s
       <span className="text-sm font-bold leading-tight">{label}</span>
     </Link>
   )
+}
+
+function dayName(iso: string) {
+  const t = todayISO()
+  if (iso === t) return 'Oggi'
+  if (iso === addDays(t, 1)) return 'Domani'
+  const d = new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
+  return d.charAt(0).toUpperCase() + d.slice(1)
 }
 
 function IEuroBig() {
