@@ -131,7 +131,7 @@ function InfoForm({ student, defaultSection, onSaved }: { student: Student | nul
     if (!name.trim()) { toast('Scrivi cognome e nome', true); return }
     setBusy(true)
     try {
-      const s = await api.saveStudent({ ...(student ?? {}), name: name.trim().replace(/\s+/g, ' '), phone: phone.trim() || null, notes: notes.trim() || null, sections: SECTIONS.filter(x => sections.includes(x)), active })
+      const s = await api.saveStudent({ ...(student ?? {}), name: name.trim().replace(/\s+/g, ' '), phone: phone.replace(/[^0-9+]/g, '') || null, notes: notes.trim() || null, sections: SECTIONS.filter(x => sections.includes(x)), active })
       toast(student ? 'Dati salvati' : 'Corsista aggiunto'); onSaved(s)
     } catch (e) { toast('Errore: ' + (e as Error).message, true) } finally { setBusy(false) }
   }
