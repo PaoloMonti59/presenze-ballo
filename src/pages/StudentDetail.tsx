@@ -47,6 +47,9 @@ export default function StudentDetail() {
             {certStatus(student.cert_expiry) === 'soon' && <span className="chip bg-amber-400 text-amber-950"><MedCross color="#78350f" size={14} />SCADE TRA {daysUntil(student.cert_expiry!)} GIORNI</span>}
           </div>}
         </div>
+        {student?.phone && <a href={waLink(student.phone)} target="_blank" rel="noopener noreferrer" className="btn px-3 bg-[#25D366] text-white hover:bg-[#1da851]" aria-label="Scrivi su WhatsApp">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>
+        </a>}
         {student?.phone && <a href={`tel:${student.phone.replace(/[^\d+]/g, '')}`} className="btn-ghost px-3" aria-label="Chiama"><IPhone width={20} /></a>}
       </div>
 
@@ -253,4 +256,12 @@ function Payments({ packages, history, membership }: { packages: Package[]; hist
       {!all && rows.length > 15 && <button className="btn-ghost w-full mt-2" onClick={() => setAll(true)}>Mostra tutto</button>}
     </section>
   )
+}
+
+function waLink(phone: string) {
+  let n = phone.replace(/[^\d+]/g, '')
+  if (n.startsWith('+')) n = n.slice(1)
+  else if (n.startsWith('00')) n = n.slice(2)
+  else if (!n.startsWith('39') || n.length <= 10) n = '39' + n
+  return `https://wa.me/${n}`
 }
