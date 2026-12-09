@@ -127,7 +127,7 @@ export default function TrainingDetail() {
         <Segmented value={filter} onChange={setFilter} options={[{ value: 'tutti', label: 'Tutti' }, { value: 'mancanti', label: 'Da segnare' }, { value: 'presenti', label: `Presenti (${totals.n})` }]} />
       </div>
 
-      <p className="text-sm text-muted -mt-2"><b>Tocca il nome</b> = presente, scala 1 ingresso · <b>€</b> = ingresso singolo</p>
+      <p className="text-sm text-muted -mt-2"><b>Tocca il nome</b> = presente, scala 1 ingresso · <b>€ Singolo</b> = paga l'ingresso singolo</p>
       <ul className="space-y-2">
         {list.map((s, i) => {
           const a = att.get(s.id)
@@ -155,7 +155,7 @@ export default function TrainingDetail() {
                 </span>
                 {!a && <span className="shrink-0 [&>.chip]:px-2 [&>.chip]:text-[13px]"><BalanceBadge studentId={s.id} section={section} /></span>}
               </button>
-              {!a && <button onClick={() => setSingle(s)} className="shrink-0 w-12 flex items-center justify-center border-l border-black/5 text-muted active:bg-black/5" aria-label={`Ingresso singolo ${s.name}`}><IEuro width={24} /></button>}
+              {!a && <button onClick={() => setSingle(s)} className="shrink-0 w-[60px] flex flex-col items-center justify-center gap-0.5 border-l border-black/5 text-muted active:bg-black/5" aria-label={`Ingresso singolo ${s.name}`}><IEuro width={22} /><span className="text-[11px] font-bold leading-none">Singolo</span></button>}
             </li>
           )
         })}
