@@ -151,9 +151,9 @@ export default function TrainingDetail() {
                 <span className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${a ? 'bg-emerald-600 text-white' : 'border-2 border-black/20'}`}>{a && <ICheck width={20} />}</span>
                 <span className="flex-1 min-w-0">
                   <span className="flex items-center gap-1.5 font-bold text-[17px] leading-snug"><span className="truncate">{s.name}</span><WarningIcon student={s} /></span>
+                  {!a && <span className="block mt-1 [&>.chip]:px-2 [&>.chip]:py-0.5 [&>.chip]:text-[12px]"><BalanceBadge studentId={s.id} section={section} /></span>}
                   {a && <span className="block text-sm font-semibold text-emerald-800">{a.kind === 'pacchetto' ? 'Scalato dal pacchetto' : `Singolo ${euro(Number(a.amount))} ${a.method === 'carta' ? 'carta' : 'contanti'}`}</span>}
                 </span>
-                {!a && <span className="shrink-0 [&>.chip]:px-2 [&>.chip]:text-[13px]"><BalanceBadge studentId={s.id} section={section} /></span>}
               </button>
               {!a && <button onClick={() => setSingle(s)} className="shrink-0 w-[60px] flex flex-col items-center justify-center gap-0.5 border-l border-black/5 text-muted active:bg-black/5" aria-label={`Ingresso singolo ${s.name}`}><IEuro width={22} /><span className="text-[11px] font-bold leading-none">Singolo</span></button>}
             </li>
