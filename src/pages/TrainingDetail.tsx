@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib'
 import { useStore } from '../lib/store'
@@ -22,9 +22,12 @@ export default function TrainingDetail() {
   const [filter, setFilter] = useState<Filter>('tutti')
   const [single, setSingle] = useState<Student | null>(null)
   const [pkg, setPkg] = useState<Student | null>(null)
-  const [undo, setUndo] = useState<Student | null>(null)
   const [del, setDel] = useState(false)
-  const [busy, setBusy] = useState<string | null>(null)
+  const [info, setInfo] = useState<Student | null>(null)
+  const [undoBar, setUndoBar] = useState<{ s: Student; text: string; key: number } | null>(null)
+  const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const pending = useRef(new Map<string, Promise<unknown>>())
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     const [t, a] = await Promise.all([api.getTraining(id!), api.listAttendances(id!)])
@@ -34,11 +37,13 @@ export default function TrainingDetail() {
 
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+    // chi ha il cognome che INIZIA con quello che scrivi va in cima
+    const starts = (s: Student) => words.length > 0 && s.name.toLowerCase().startsWith(words[0]) ? 0 : 1
     return students
       .filter(s => s.sections.includes(section) || att.has(s.id))
       .filter(s => words.every(w => s.name.toLowerCase().includes(w)))
       .filter(s => filter === 'tutti' || (filter === 'presenti') === att.has(s.id))
-      .sort((a, b) => Number(!memberships.get(a.id)?.quota_paid) - Number(!memberships.get(b.id)?.quota_paid))
+      .sort((a, b) => Number(!memberships.get(a.id)?.quota_paid) - Number(!memberships.get(b.id)?.quota_paid) || starts(a) - starts(b))
   }, [students, section, q, filter, att, memberships])
 
   const totals = useMemo(() => {
@@ -47,29 +52,57 @@ export default function TrainingDetail() {
     return { n: v.length, pk: v.filter(a => a.kind === 'pacchetto').length, sg: v.filter(a => a.kind === 'singolo').length, carta: sum('carta'), contanti: sum('contanti') }
   }, [att])
 
-  async function mark(s: Student, data: Omit<Attendance, 'id' | 'training_id' | 'student_id'>) {
-    setBusy(s.id)
-    try {
-      await api.setAttendance({ training_id: id!, student_id: s.id, ...data })
-      await Promise.all([load(), refresh()])
-      toast(data.kind === 'pacchetto' ? `${s.name}: scalato 1 ingresso` : `${s.name}: ingresso singolo ${euro(data.amount)}`)
-    } catch (e) { toast('Errore: ' + (e as Error).message, true) } finally { setBusy(null) }
+  // Dopo ogni segnatura: svuota la ricerca e rimetti il cursore lì, pronto per il prossimo
+  function nextPerson() {
+    if (q) { setQ(''); searchRef.current?.focus() }
   }
-  async function unmark(s: Student) {
-    setBusy(s.id)
-    try { await api.deleteAttendance(id!, s.id); await Promise.all([load(), refresh()]); toast('Presenza annullata') }
-    catch (e) { toast('Errore: ' + (e as Error).message, true) } finally { setBusy(null) }
+
+  // Segna subito (senza aspettare internet), poi salva in sottofondo
+  function mark(s: Student, data: Omit<Attendance, 'id' | 'training_id' | 'student_id'>) {
+    const prev = att.get(s.id)
+    setAtt(m => new Map(m).set(s.id, { id: 'tmp', training_id: id!, student_id: s.id, ...data }))
+    showUndo(s, data.kind === 'pacchetto' ? 'scalato 1 ingresso' : `singolo ${euro(data.amount)} ${data.method === 'carta' ? 'carta' : 'contanti'}`)
+    nextPerson()
+    const p = api.setAttendance({ training_id: id!, student_id: s.id, ...data })
+      .then(() => Promise.all([load(), refresh()]))
+      .catch(e => {
+        setAtt(m => { const n = new Map(m); if (prev) n.set(s.id, prev); else n.delete(s.id); return n })
+        setUndoBar(null)
+        toast(`Non salvato (${s.name}): ${(e as Error).message}`, true)
+      })
+    pending.current.set(s.id, p)
+  }
+  async function unmark(s: Student, quiet = false) {
+    setUndoBar(null)
+    setAtt(m => { const n = new Map(m); n.delete(s.id); return n })
+    try {
+      await pending.current.get(s.id)
+      await api.deleteAttendance(id!, s.id)
+      await Promise.all([load(), refresh()])
+      if (!quiet) toast('Presenza annullata')
+    } catch (e) { toast('Errore: ' + (e as Error).message, true); load() }
+  }
+  function showUndo(s: Student, text: string) {
+    clearTimeout(undoTimer.current)
+    setUndoBar({ s, text, key: Date.now() })
+    undoTimer.current = setTimeout(() => setUndoBar(null), 6000)
+  }
+  function tap(s: Student) {
+    if (att.has(s.id)) { setInfo(s); return }
+    const empty = !hasPackages(s.id, section) || remaining(s.id, section) <= 0
+    if (empty) setSingle(s)
+    else mark(s, { kind: 'pacchetto', amount: 0, method: null })
   }
 
   if (training === undefined) return <Spinner />
   if (training === null) return <div className="text-center py-10"><p>Allenamento non trovato.</p><Link className="text-brand font-bold" to={`/${section}/allenamenti`}>Torna agli allenamenti</Link></div>
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex items-center gap-2">
         <button onClick={() => nav(`/${section}/allenamenti`)} className="p-2 -ml-2 rounded-xl hover:bg-black/5" aria-label="Indietro"><IBack /></button>
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-extrabold leading-tight">{trainingTitle(training)} · {fmtDay(training.date)}</h1>
+          <h1 className="text-lg sm:text-2xl font-extrabold leading-tight">{trainingTitle(training)} · {fmtDay(training.date)}</h1>
           {training.notes && <p className="text-muted truncate">{training.notes}</p>}
         </div>
         <button onClick={() => setDel(true)} className="p-2 rounded-xl text-red-600 hover:bg-red-50" aria-label="Elimina allenamento"><ITrash /></button>
@@ -87,12 +120,14 @@ export default function TrainingDetail() {
       <div className="sticky top-[68px] z-20 bg-page pt-1 pb-2 space-y-2 -mx-4 px-4">
         <div className="relative">
           <ISearch className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input className="input pl-11 pr-11" placeholder="Cerca corsista…" value={q} onChange={e => setQ(e.target.value)} type="search" aria-label="Cerca corsista" />
+          <input ref={searchRef} className="input pl-11 pr-11 text-lg" placeholder="Scrivi il cognome…" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} value={q} onChange={e => setQ(e.target.value)} type="text" enterKeyHint="go"
+            onKeyDown={e => { if (e.key !== 'Enter') return; const ok = list.filter(s => !att.has(s.id) && memberships.get(s.id)?.quota_paid); if (ok.length === 1) { e.preventDefault(); tap(ok[0]) } }} aria-label="Cerca corsista" />
           {q && <button className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-muted" onClick={() => setQ('')} aria-label="Cancella ricerca"><IX width={20} /></button>}
         </div>
         <Segmented value={filter} onChange={setFilter} options={[{ value: 'tutti', label: 'Tutti' }, { value: 'mancanti', label: 'Da segnare' }, { value: 'presenti', label: `Presenti (${totals.n})` }]} />
       </div>
 
+      <p className="text-sm text-muted -mt-2"><b>Tocca il nome</b> = presente, scala 1 ingresso · <b>€</b> = ingresso singolo</p>
       <ul className="space-y-2">
         {list.map((s, i) => {
           const a = att.get(s.id)
@@ -110,50 +145,51 @@ export default function TrainingDetail() {
               </div>
             </li>
           )
-          const r = remaining(s.id, section)
-          const empty = !hasPackages(s.id, section) || r <= 0
           return (
-            <li key={s.id} className={`card p-3 sm:p-4 ${a ? 'ring-2 ring-emerald-500 bg-emerald-50/60' : empty ? 'ring-2 ring-red-300' : ''}`}>
-              <div className="flex items-start gap-2">
-                <Link to={`/${section}/corsisti/${s.id}`} className="flex-1 min-w-0 font-bold text-[17px] leading-snug flex items-center gap-1.5">
-                  <span className="truncate">{s.name}</span><WarningIcon student={s} />
-                </Link>
-                <BalanceBadge studentId={s.id} section={section} />
-              </div>
-              {a ? (
-                <div className="mt-3 flex items-center gap-2">
-                  <span className="flex-1 flex items-center gap-2 font-semibold text-emerald-800">
-                    <ICheck className="shrink-0" />
-                    {a.kind === 'pacchetto' ? 'Scalato dal pacchetto' : `Singolo ${euro(Number(a.amount))} · ${a.method === 'carta' ? 'carta' : 'contanti'}`}
-                  </span>
-                  <button className="btn-ghost min-h-[44px] px-3" disabled={busy === s.id} onClick={() => setUndo(s)}>Annulla</button>
-                </div>
-              ) : (
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {empty ? (
-                    <button className="btn bg-red-600 text-white hover:bg-red-700" disabled={busy === s.id} onClick={() => setPkg(s)}><IPackage width={20} className="hidden sm:block" /> Nuovo pacchetto</button>
-                  ) : (
-                    <button className="btn-primary" disabled={busy === s.id} onClick={() => mark(s, { kind: 'pacchetto', amount: 0, method: null })}><IPackage width={20} className="hidden sm:block" /> Scala pacchetto</button>
-                  )}
-                  <button className="btn-ghost" disabled={busy === s.id} onClick={() => setSingle(s)}><IEuro width={20} className="hidden sm:block" /> Ingresso singolo</button>
-                </div>
-              )}
+            <li key={s.id} className={`card flex items-stretch overflow-hidden transition ${a ? 'ring-2 ring-emerald-500 bg-emerald-50/70' : ''}`}>
+              <button onClick={() => tap(s)} className="flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 text-left active:bg-black/5 select-none">
+                <span className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${a ? 'bg-emerald-600 text-white' : 'border-2 border-black/20'}`}>{a && <ICheck width={20} />}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="flex items-center gap-1.5 font-bold text-[17px] leading-snug"><span className="truncate">{s.name}</span><WarningIcon student={s} /></span>
+                  {a && <span className="block text-sm font-semibold text-emerald-800">{a.kind === 'pacchetto' ? 'Scalato dal pacchetto' : `Singolo ${euro(Number(a.amount))} ${a.method === 'carta' ? 'carta' : 'contanti'}`}</span>}
+                </span>
+                {!a && <span className="shrink-0 [&>.chip]:px-2 [&>.chip]:text-[13px]"><BalanceBadge studentId={s.id} section={section} /></span>}
+              </button>
+              {!a && <button onClick={() => setSingle(s)} className="shrink-0 w-12 flex items-center justify-center border-l border-black/5 text-muted active:bg-black/5" aria-label={`Ingresso singolo ${s.name}`}><IEuro width={24} /></button>}
             </li>
           )
         })}
       </ul>
       {list.length === 0 && <p className="text-center text-muted py-6">Nessun corsista trovato.</p>}
 
-      <SingleSheet student={single} onClose={() => setSingle(null)} onSave={(amount, method) => { const s = single!; setSingle(null); mark(s, { kind: 'singolo', amount, method }) }} section={section} />
+      <SingleSheet student={single} section={section}
+        empty={!!single && (!hasPackages(single.id, section) || remaining(single.id, section) <= 0)}
+        onClose={() => setSingle(null)}
+        onSave={(amount, method) => { const s = single!; setSingle(null); mark(s, { kind: 'singolo', amount, method }) }}
+        onPackage={() => { const s = single!; setSingle(null); setPkg(s) }} />
       <Sheet open={!!pkg} onClose={() => setPkg(null)} title={pkg ? `Nuovo pacchetto · ${pkg.name}` : ''}>
         {pkg && <>
-          <p className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 font-semibold">Ingressi esauriti: aggiungi un pacchetto, poi verrà scalato subito il primo ingresso.</p>
+          <p className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 font-semibold">Dopo aver salvato il pacchetto verrà scalato subito il primo ingresso.</p>
           <PackageForm studentId={pkg.id} section={section} onDone={async () => { const s = pkg; setPkg(null); await refresh(); mark(s, { kind: 'pacchetto', amount: 0, method: null }) }} />
         </>}
       </Sheet>
-      <Confirm open={!!undo} onClose={() => setUndo(null)} title="Annullare la presenza?" confirmLabel="Annulla presenza"
-        text={undo ? `${undo.name} verrà tolto da questo allenamento.${att.get(undo.id)?.kind === 'pacchetto' ? " L'ingresso torna nel pacchetto." : ''}` : ''}
-        onConfirm={() => undo && unmark(undo)} />
+      <Sheet open={!!info} onClose={() => setInfo(null)} title={info?.name ?? ''}>
+        {info && <div className="space-y-3">
+          <p className="font-semibold text-emerald-800 flex items-center gap-2"><ICheck />{att.get(info.id)?.kind === 'pacchetto' ? 'Presente · scalato dal pacchetto' : 'Presente · ingresso singolo'}</p>
+          <Link to={`/${section}/corsisti/${info.id}`} className="btn-ghost w-full">Apri la scheda</Link>
+          <button className="btn-danger w-full" onClick={() => { const s = info; setInfo(null); unmark(s) }}>Togli presenza{att.get(info.id)?.kind === 'pacchetto' ? " (l'ingresso torna nel pacchetto)" : ''}</button>
+        </div>}
+      </Sheet>
+      {undoBar && (
+        <div key={undoBar.key} className="fixed inset-x-3 bottom-[84px] lg:bottom-6 z-40 mx-auto max-w-md rounded-2xl bg-ink text-white shadow-xl overflow-hidden">
+          <div className="flex items-center gap-3 pl-4 pr-2 py-2">
+            <ICheck className="shrink-0 text-emerald-400" />
+            <span className="flex-1 min-w-0 text-[15px] leading-tight"><b className="block truncate">{undoBar.s.name}</b>{undoBar.text}</span>
+            <button className="shrink-0 min-h-[44px] px-4 rounded-xl font-extrabold text-amber-300 active:bg-white/10" onClick={() => unmark(undoBar.s, true).then(() => toast(`${undoBar.s.name}: annullato`))}>ANNULLA</button>
+          </div>
+          <div className="h-1 bg-amber-300 origin-left animate-[shrink_6s_linear_forwards]" />
+        </div>
+      )}
       <Confirm open={del} onClose={() => setDel(false)} title="Eliminare l'allenamento?" text={`Verranno cancellate anche le ${totals.n} presenze registrate e gli ingressi torneranno nei pacchetti.`}
         onConfirm={async () => { await api.deleteTraining(id!); await refresh(); toast('Allenamento eliminato'); nav(`/${section}/allenamenti`) }} />
     </div>
@@ -162,27 +198,29 @@ export default function TrainingDetail() {
 
 function Stat({ label, value, strong, className = '' }: { label: string; value: string; strong?: boolean; className?: string }) {
   return (
-    <div className={`card py-2 px-1 ${strong ? 'bg-brand text-white border-0' : ''} ${className}`}>
-      <div className="text-xl font-extrabold">{value}</div>
+    <div className={`card py-1 px-1 ${strong ? 'bg-brand text-white border-0' : ''} ${className}`}>
+      <div className="text-lg font-extrabold leading-tight">{value}</div>
       <div className={`text-xs font-semibold ${strong ? 'opacity-90' : 'text-muted'}`}>{label}</div>
     </div>
   )
 }
 
-function SingleSheet({ student, onClose, onSave, section }: { student: Student | null; onClose: () => void; onSave: (amount: number, method: Method) => void; section: string }) {
+function SingleSheet({ student, empty, onClose, onSave, onPackage, section }: { student: Student | null; empty: boolean; onClose: () => void; onSave: (amount: number, method: Method) => void; onPackage: () => void; section: string }) {
   const [amount, setAmount] = useState('')
-  const [method, setMethod] = useState<Method>('contanti')
-  useEffect(() => { if (student) { setAmount(localStorage.getItem('lastSingle:' + section) ?? ''); setMethod('contanti') } }, [student, section])
+  useEffect(() => { if (student) setAmount(localStorage.getItem('lastSingle:' + section) ?? '') }, [student, section])
   const n = parseAmount(amount)
+  const pay = (m: Method) => { localStorage.setItem('lastSingle:' + section, amount); onSave(n, m) }
   return (
-    <Sheet open={!!student} onClose={onClose} title={student ? `Ingresso singolo · ${student.name}` : ''}>
+    <Sheet open={!!student} onClose={onClose} title={student ? student.name : ''}>
       <div className="space-y-4">
-        <div><label className="label" htmlFor="samount">Importo (€)</label>
-          <input id="samount" autoFocus className="input text-2xl font-bold" inputMode="decimal" placeholder="0" value={amount} onChange={e => setAmount(e.target.value)} /></div>
-        <div><span className="label">Pagamento</span>
-          <Segmented value={method} onChange={setMethod} options={[{ value: 'contanti', label: 'Contanti' }, { value: 'carta', label: 'Carta / Bancomat' }]} /></div>
-        <button className="btn-primary w-full text-lg" disabled={isNaN(n) || n < 0}
-          onClick={() => { localStorage.setItem('lastSingle:' + section, amount); onSave(n, method) }}>Conferma ingresso</button>
+        {empty && <p className="p-3 rounded-xl bg-red-50 text-red-700 font-semibold">Non ha ingressi nel pacchetto. Fai pagare l'ingresso singolo oppure aggiungi un nuovo pacchetto.</p>}
+        <div><label className="label" htmlFor="samount">Ingresso singolo · importo (€)</label>
+          <input id="samount" className="input text-2xl font-bold" inputMode="decimal" placeholder="0" value={amount} onChange={e => setAmount(e.target.value)} /></div>
+        <div className="grid grid-cols-2 gap-2">
+          <button className="btn-primary text-lg" disabled={isNaN(n) || n < 0 || amount === ''} onClick={() => pay('contanti')}>Contanti</button>
+          <button className="btn-primary text-lg" disabled={isNaN(n) || n < 0 || amount === ''} onClick={() => pay('carta')}>Carta / Bancomat</button>
+        </div>
+        <button className="btn-ghost w-full" onClick={onPackage}><IPackage width={20} /> Nuovo pacchetto</button>
       </div>
     </Sheet>
   )
