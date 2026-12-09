@@ -7,11 +7,13 @@ Titolo **Gestione tesserati**. Per **Balli di gruppo** (ottanio, blu-verde) e **
 
 ## Allenamenti e presenze
 1. Sezione → **Allenamenti** → **Nuovo**: scegli data e fascia (mattina, pomeriggio, sera). Se fai due lezioni nella stessa fascia, dai a ognuna un **nome del gruppo** diverso (es. Principianti, Avanzati).
-2. Nella schermata presenze, per ogni tesserato:
-   - **Scala pacchetto**: toglie un ingresso dal suo pacchetto
-   - **Ingresso singolo**: scrivi l'importo e scegli contanti o carta/bancomat
-   - **Annulla**: toglie la presenza (l'ingresso torna nel pacchetto)
-3. Badge ingressi: verde 3 o più, giallo 1-2, rosso **ESAURITO** o **NESSUN PACCHETTO** (al posto di "Scala pacchetto" compare "Nuovo pacchetto").
+2. Nella schermata presenze:
+   - **Tocca il nome**: la persona è presente e si scala subito 1 ingresso dal pacchetto
+   - **Cerca**: scrivi le prime lettere del cognome; se resta un nome solo basta Invio. La ricerca si svuota da sola dopo ogni presenza
+   - **ANNULLA**: per 6 secondi compare in basso; toccalo se hai segnato la persona sbagliata
+   - **€ Singolo**: scrivi l'importo e tocca Contanti o Carta / Bancomat
+   - Tocca un nome già segnato (verde) per aprire la scheda o **togliere la presenza** (l'ingresso torna nel pacchetto)
+3. Badge ingressi: verde 3 o più, giallo 1-2, rosso **ESAURITO** o **NESSUN PACCHETTO**: toccando il nome si sceglie tra ingresso singolo e **Nuovo pacchetto**.
 4. I **non tesserati** sono in fondo, in grigio, e non si possono selezionare finché non pagano la quota.
 
 ## Corsisti
