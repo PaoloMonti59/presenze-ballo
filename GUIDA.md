@@ -13,7 +13,7 @@ Titolo **Gestione tesserati**. Per **Balli di gruppo** (ottanio, blu-verde) e **
    - **ANNULLA**: per 6 secondi compare in basso; toccalo se hai segnato la persona sbagliata
    - **€ Singolo**: scrivi l'importo e tocca Contanti o Carta / Bancomat
    - Tocca un nome già segnato (verde) per aprire la scheda o **togliere la presenza** (l'ingresso torna nel pacchetto)
-3. Badge ingressi: verde 3 o più, giallo 1-2, rosso **ESAURITO** o **NESSUN PACCHETTO**: toccando il nome si sceglie tra ingresso singolo e **Nuovo pacchetto**.
+3. Badge ingressi: verde 3 o più, giallo 1-2, rosso **ESAURITO** o **NESSUN PACCHETTO**: toccando il nome si sceglie tra ingresso singolo, **Usa il pacchetto di un altro** (scegli con la ricerca il corsista da cui scalare l'ingresso) e **Nuovo pacchetto**. Per usare il pacchetto di un altro serve aver eseguito il file 9-pacchetto-di-un-altro.sql.
 4. I **non tesserati** sono in fondo, in grigio, e non si possono selezionare finché non pagano la quota.
 
 ## Corsisti
