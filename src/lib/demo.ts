@@ -54,7 +54,7 @@ export function demoApi(): Api {
     listBalances: () => wait(db.students.flatMap(s => (['bg', 'folk'] as const).map(section => ({
       student_id: s.id, section,
       bought: db.packages.filter(p => p.student_id === s.id && p.section === section).reduce((a, p) => a + p.size, 0),
-      used: db.attendances.filter(a => a.student_id === s.id && a.kind === 'pacchetto' && tr(a.training_id)?.section === section).length,
+      used: db.attendances.filter(a => (a.package_owner_id || a.student_id) === s.id && a.kind === 'pacchetto' && tr(a.training_id)?.section === section).length,
     })))),
     listPackages: sid => wait(db.packages.filter(p => p.student_id === sid).sort((a, b) => b.purchased_on.localeCompare(a.purchased_on))),
     addPackage: async p => { db.packages.push({ ...p, id: uid() }); commit(); await wait(0) },
@@ -70,7 +70,7 @@ export function demoApi(): Api {
     listAttendances: tid => wait(db.attendances.filter(a => a.training_id === tid)),
     setAttendance: async a => { db.attendances = db.attendances.filter(x => !(x.training_id === a.training_id && x.student_id === a.student_id)); db.attendances.push({ ...a, id: uid() }); commit(); await wait(0) },
     deleteAttendance: async (tid, sid) => { db.attendances = db.attendances.filter(x => !(x.training_id === tid && x.student_id === sid)); commit(); await wait(0) },
-    studentHistory: sid => wait(db.attendances.filter(a => a.student_id === sid).map(a => ({ ...a, training: tr(a.training_id) })).sort((a, b) => b.training.date.localeCompare(a.training.date))),
+    studentHistory: sid => wait(db.attendances.filter(a => a.student_id === sid || a.package_owner_id === sid).map(a => ({ ...a, training: tr(a.training_id) })).sort((a, b) => b.training.date.localeCompare(a.training.date))),
     trainingsWithAttendances: (section, from, to) => wait(db.trainings.filter(t => t.section === section && t.date >= from && t.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.slot.localeCompare(b.slot)).map(t => ({ ...t, attendances: db.attendances.filter(a => a.training_id === t.id) }))),
     packagesInRange: (section, from, to) => wait(db.packages.filter(p => p.section === section && p.purchased_on >= from && p.purchased_on <= to).map(p => ({ ...p, student_name: sname(p.student_id) }))),
     transactionsInRange: (from, to) => wait(buildTx(

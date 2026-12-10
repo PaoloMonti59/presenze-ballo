@@ -57,11 +57,14 @@ create table if not exists attendances (
   kind text not null check (kind in ('pacchetto','singolo')),
   amount numeric(10,2) not null default 0,
   method text check (method in ('carta','contanti')),
+  package_owner_id uuid references students(id) on delete set null, -- pacchetto di un altro corsista (vuoto = il suo)
   created_at timestamptz not null default now(),
   unique (training_id, student_id)
 );
 
 create index if not exists attendances_student_idx on attendances(student_id);
+alter table attendances add column if not exists package_owner_id uuid references students(id) on delete set null;
+create index if not exists attendances_owner_idx on attendances(package_owner_id);
 create index if not exists packages_student_idx on packages(student_id);
 alter table trainings add column if not exists group_name text;
 create index if not exists trainings_section_date_idx on trainings(section, date);
@@ -71,7 +74,7 @@ create or replace view student_balances with (security_invoker = on) as
 select st.id as student_id, sec.section,
   coalesce((select sum(p.size) from packages p where p.student_id = st.id and p.section = sec.section), 0)::int as bought,
   coalesce((select count(*) from attendances a join trainings t on t.id = a.training_id
-            where a.student_id = st.id and t.section = sec.section and a.kind = 'pacchetto'), 0)::int as used
+            where coalesce(a.package_owner_id, a.student_id) = st.id and t.section = sec.section and a.kind = 'pacchetto'), 0)::int as used
 from students st cross join (values ('bg'), ('folk')) as sec(section);
 
 -- Sicurezza: solo utenti autenticati

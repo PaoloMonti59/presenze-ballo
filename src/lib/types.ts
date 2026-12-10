@@ -51,6 +51,7 @@ export interface Attendance {
   kind: Kind
   amount: number
   method: Method | null
+  package_owner_id?: string | null
 }
 export interface Balance { student_id: string; section: Section; bought: number; used: number }
 export interface AttendanceWithTraining extends Attendance { training: Training }

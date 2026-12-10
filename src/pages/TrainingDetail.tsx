@@ -6,7 +6,7 @@ import { useSection } from '../components/Layout'
 import type { Attendance, Method, Student, Training } from '../lib/types'
 import { euro, fmtDay, parseAmount, trainingTitle } from '../lib/format'
 import { BalanceBadge, Confirm, Segmented, Sheet, Spinner, WarningIcon, toast } from '../components/ui'
-import { IBack, ICheck, IPackage, ISearch, ITrash, IX, IEuro } from '../components/Icons'
+import { IBack, ICheck, IPackage, ISearch, ITrash, IX, IEuro, IUsers } from '../components/Icons'
 import PackageForm from '../components/PackageForm'
 
 type Filter = 'tutti' | 'presenti' | 'mancanti'
@@ -22,6 +22,7 @@ export default function TrainingDetail() {
   const [filter, setFilter] = useState<Filter>('tutti')
   const [single, setSingle] = useState<Student | null>(null)
   const [pkg, setPkg] = useState<Student | null>(null)
+  const [borrow, setBorrow] = useState<Student | null>(null)
   const [del, setDel] = useState(false)
   const [info, setInfo] = useState<Student | null>(null)
   const [undoBar, setUndoBar] = useState<{ s: Student; text: string; key: number } | null>(null)
@@ -61,7 +62,7 @@ export default function TrainingDetail() {
   function mark(s: Student, data: Omit<Attendance, 'id' | 'training_id' | 'student_id'>) {
     const prev = att.get(s.id)
     setAtt(m => new Map(m).set(s.id, { id: 'tmp', training_id: id!, student_id: s.id, ...data }))
-    showUndo(s, data.kind === 'pacchetto' ? 'scalato 1 ingresso' : `singolo ${euro(data.amount)} ${data.method === 'carta' ? 'carta' : 'contanti'}`)
+    showUndo(s, data.kind === 'pacchetto' ? (data.package_owner_id ? `scalato 1 ingresso dal pacchetto di ${nameOf(data.package_owner_id)}` : 'scalato 1 ingresso') : `singolo ${euro(data.amount)} ${data.method === 'carta' ? 'carta' : 'contanti'}`)
     nextPerson()
     const p = api.setAttendance({ training_id: id!, student_id: s.id, ...data })
       .then(() => Promise.all([load(), refresh()]))
@@ -93,6 +94,9 @@ export default function TrainingDetail() {
     if (empty) setSingle(s)
     else mark(s, { kind: 'pacchetto', amount: 0, method: null })
   }
+
+  function nameOf(sid?: string | null) { return students.find(x => x.id === sid)?.name ?? 'altro corsista' }
+  function pkgLabel(a: Attendance) { return a.package_owner_id && a.package_owner_id !== a.student_id ? `Dal pacchetto di ${nameOf(a.package_owner_id)}` : 'Scalato dal pacchetto' }
 
   if (training === undefined) return <Spinner />
   if (training === null) return <div className="text-center py-10"><p>Allenamento non trovato.</p><Link className="text-brand font-bold" to={`/${section}/allenamenti`}>Torna agli allenamenti</Link></div>
@@ -152,7 +156,7 @@ export default function TrainingDetail() {
                 <span className="flex-1 min-w-0">
                   <span className="flex items-center gap-1.5 font-bold text-[17px] leading-snug"><span className="truncate">{s.name}</span><WarningIcon student={s} /></span>
                   {!a && <span className="block mt-1 [&>.chip]:px-2 [&>.chip]:py-0.5 [&>.chip]:text-[12px]"><BalanceBadge studentId={s.id} section={section} /></span>}
-                  {a && <span className="block text-sm font-semibold text-emerald-800">{a.kind === 'pacchetto' ? 'Scalato dal pacchetto' : `Singolo ${euro(Number(a.amount))} ${a.method === 'carta' ? 'carta' : 'contanti'}`}</span>}
+                  {a && <span className="block text-sm font-semibold text-emerald-800">{a.kind === 'pacchetto' ? pkgLabel(a) : `Singolo ${euro(Number(a.amount))} ${a.method === 'carta' ? 'carta' : 'contanti'}`}</span>}
                 </span>
               </button>
               {!a && <button onClick={() => setSingle(s)} className="shrink-0 w-[60px] flex flex-col items-center justify-center gap-0.5 border-l border-black/5 text-muted active:bg-black/5" aria-label={`Ingresso singolo ${s.name}`}><IEuro width={22} /><span className="text-[11px] font-bold leading-none">Singolo</span></button>}
@@ -166,7 +170,11 @@ export default function TrainingDetail() {
         empty={!!single && (!hasPackages(single.id, section) || remaining(single.id, section) <= 0)}
         onClose={() => setSingle(null)}
         onSave={(amount, method) => { const s = single!; setSingle(null); mark(s, { kind: 'singolo', amount, method }) }}
-        onPackage={() => { const s = single!; setSingle(null); setPkg(s) }} />
+        onPackage={() => { const s = single!; setSingle(null); setPkg(s) }}
+        onBorrow={() => { const s = single!; setSingle(null); setBorrow(s) }} />
+      <BorrowSheet student={borrow} owners={borrow ? students.filter(o => o.id !== borrow.id && remaining(o.id, section) > 0).map(o => ({ s: o, left: remaining(o.id, section) })) : []}
+        onClose={() => setBorrow(null)}
+        onPick={o => { const s = borrow!; setBorrow(null); mark(s, { kind: 'pacchetto', amount: 0, method: null, package_owner_id: o.id }) }} />
       <Sheet open={!!pkg} onClose={() => setPkg(null)} title={pkg ? `Nuovo pacchetto · ${pkg.name}` : ''}>
         {pkg && <>
           <p className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 font-semibold">Dopo aver salvato il pacchetto verrà scalato subito il primo ingresso.</p>
@@ -175,9 +183,9 @@ export default function TrainingDetail() {
       </Sheet>
       <Sheet open={!!info} onClose={() => setInfo(null)} title={info?.name ?? ''}>
         {info && <div className="space-y-3">
-          <p className="font-semibold text-emerald-800 flex items-center gap-2"><ICheck />{att.get(info.id)?.kind === 'pacchetto' ? 'Presente · scalato dal pacchetto' : 'Presente · ingresso singolo'}</p>
+          <p className="font-semibold text-emerald-800 flex items-center gap-2"><ICheck />{att.get(info.id)?.kind === 'pacchetto' ? `Presente · ${att.get(info.id)!.package_owner_id ? 'dal pacchetto di ' + nameOf(att.get(info.id)!.package_owner_id) : 'scalato dal pacchetto'}` : 'Presente · ingresso singolo'}</p>
           <Link to={`/${section}/corsisti/${info.id}`} className="btn-ghost w-full">Apri la scheda</Link>
-          <button className="btn-danger w-full" onClick={() => { const s = info; setInfo(null); unmark(s) }}>Togli presenza{att.get(info.id)?.kind === 'pacchetto' ? " (l'ingresso torna nel pacchetto)" : ''}</button>
+          <button className="btn-danger w-full" onClick={() => { const s = info; setInfo(null); unmark(s) }}>Togli presenza{att.get(info.id)?.kind === 'pacchetto' ? (att.get(info.id)?.package_owner_id ? ` (l'ingresso torna a ${nameOf(att.get(info.id)!.package_owner_id)})` : " (l'ingresso torna nel pacchetto)") : ''}</button>
         </div>}
       </Sheet>
       {undoBar && (
@@ -205,7 +213,7 @@ function Stat({ label, value, strong, className = '' }: { label: string; value: 
   )
 }
 
-function SingleSheet({ student, empty, onClose, onSave, onPackage, section }: { student: Student | null; empty: boolean; onClose: () => void; onSave: (amount: number, method: Method) => void; onPackage: () => void; section: string }) {
+function SingleSheet({ student, empty, onClose, onSave, onPackage, onBorrow, section }: { student: Student | null; empty: boolean; onClose: () => void; onSave: (amount: number, method: Method) => void; onPackage: () => void; onBorrow: () => void; section: string }) {
   const [amount, setAmount] = useState('')
   useEffect(() => { if (student) setAmount(localStorage.getItem('lastSingle:' + section) ?? '') }, [student, section])
   const n = parseAmount(amount)
@@ -220,7 +228,40 @@ function SingleSheet({ student, empty, onClose, onSave, onPackage, section }: { 
           <button className="btn-primary text-lg" disabled={isNaN(n) || n < 0 || amount === ''} onClick={() => pay('contanti')}>Contanti</button>
           <button className="btn-primary text-lg" disabled={isNaN(n) || n < 0 || amount === ''} onClick={() => pay('carta')}>Carta / Bancomat</button>
         </div>
+        <button className="btn-primary text-lg w-full" onClick={onBorrow}><IUsers width={20} /> Usa il pacchetto di un altro</button>
         <button className="btn-ghost w-full" onClick={onPackage}><IPackage width={20} /> Nuovo pacchetto</button>
+      </div>
+    </Sheet>
+  )
+}
+
+function BorrowSheet({ student, owners, onClose, onPick }: { student: Student | null; owners: { s: Student; left: number }[]; onClose: () => void; onPick: (o: Student) => void }) {
+  const [q, setQ] = useState('')
+  useEffect(() => { if (student) setQ('') }, [student])
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const list = owners.filter(o => words.every(w => o.s.name.toLowerCase().includes(w)))
+    .sort((a, b) => Number(words.length > 0 && !b.s.name.toLowerCase().startsWith(words[0])) - Number(words.length > 0 && !a.s.name.toLowerCase().startsWith(words[0])) || a.s.name.localeCompare(b.s.name))
+  return (
+    <Sheet open={!!student} onClose={onClose} title={student ? `Ingresso per ${student.name}` : ''}>
+      <div className="space-y-3">
+        <p className="text-muted font-semibold">Da quale pacchetto scalo l'ingresso? Si vedono solo i corsisti che hanno ancora ingressi.</p>
+        <div className="relative">
+          <ISearch className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input className="input pl-11 pr-11 text-lg" placeholder="Scrivi il cognome…" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} value={q} onChange={e => setQ(e.target.value)} type="text" aria-label="Cerca il proprietario del pacchetto" />
+          {q && <button className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-muted" onClick={() => setQ('')} aria-label="Cancella ricerca"><IX width={20} /></button>}
+        </div>
+        <ul className="space-y-2 max-h-[50vh] overflow-y-auto -mx-1 px-1">
+          {list.map(o => (
+            <li key={o.s.id}>
+              <button onClick={() => onPick(o.s)} className="card w-full flex items-center gap-3 px-3 py-3 text-left active:bg-black/5">
+                <IPackage className="shrink-0 text-brand" width={22} />
+                <span className="flex-1 min-w-0 font-bold text-[17px] truncate">{o.s.name}</span>
+                <span className="chip bg-brand-soft text-brand shrink-0">{o.left} {o.left === 1 ? 'ingresso' : 'ingressi'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {list.length === 0 && <p className="text-center text-muted py-4">{owners.length === 0 ? 'Nessun corsista ha ingressi disponibili in questa sezione.' : 'Nessun corsista trovato.'}</p>}
       </div>
     </Sheet>
   )

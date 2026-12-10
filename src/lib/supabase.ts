@@ -49,10 +49,17 @@ export function supabaseApi(): Api {
     },
     deleteTraining: async id => { ok(await sb.from('trainings').delete().eq('id', id)) },
     listAttendances: tid => all((a, b) => sb.from('attendances').select('*').eq('training_id', tid).range(a, b)),
-    setAttendance: async a => { ok(await sb.from('attendances').upsert(a, { onConflict: 'training_id,student_id' })) },
+    setAttendance: async a => {
+      const { package_owner_id, ...rest } = a
+      const r = await sb.from('attendances').upsert(package_owner_id ? a : rest, { onConflict: 'training_id,student_id' })
+      if (r.error && /package_owner_id/.test(r.error.message)) throw new Error('per usare il pacchetto di un altro esegui prima il file 9-pacchetto-di-un-altro.sql in Supabase')
+      ok(r)
+    },
     deleteAttendance: async (tid, sid) => { ok(await sb.from('attendances').delete().eq('training_id', tid).eq('student_id', sid)) },
     studentHistory: async sid => {
-      const rows = await all((a, b) => sb.from('attendances').select('*, training:trainings(*)').eq('student_id', sid).range(a, b))
+      let rows: any[]
+      try { rows = await all((a, b) => sb.from('attendances').select('*, training:trainings(*)').or(`student_id.eq.${sid},package_owner_id.eq.${sid}`).range(a, b)) }
+      catch { rows = await all((a, b) => sb.from('attendances').select('*, training:trainings(*)').eq('student_id', sid).range(a, b)) }
       return (rows as any[]).sort((x, y) => y.training.date.localeCompare(x.training.date))
     },
     trainingsWithAttendances: (section, from, to) => all((a, b) => sb.from('trainings').select('*, attendances(*)').eq('section', section).gte('date', from).lte('date', to).order('date').order('slot').range(a, b)) as any,

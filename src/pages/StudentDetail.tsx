@@ -14,10 +14,12 @@ export default function StudentDetail() {
   const { id } = useParams()
   const isNew = id === 'nuovo'
   const nav = useNavigate()
-  const { refresh, memberships, season, remaining, hasPackages } = useStore()
+  const { refresh, memberships, season, remaining, hasPackages, students } = useStore()
+  const nameOf = (sid?: string | null) => students.find(x => x.id === sid)?.name ?? 'altro corsista'
   const [student, setStudent] = useState<Student | null | undefined>(isNew ? null : undefined)
   const [packages, setPackages] = useState<Package[]>([])
   const [history, setHistory] = useState<AttendanceWithTraining[]>([])
+  const ownCount = history.filter(h => h.student_id === id).length
   const [allMemberships, setAllMemberships] = useState<Membership[]>([])
   const [pkgOpen, setPkgOpen] = useState(false)
   const [delPkg, setDelPkg] = useState<Package | null>(null)
@@ -96,7 +98,7 @@ export default function StudentDetail() {
 
       {student && (
         <section className="card p-4">
-          <h2 className="text-lg font-bold mb-2">Storico presenze <span className="text-muted font-semibold">({history.length})</span></h2>
+          <h2 className="text-lg font-bold mb-2">Storico presenze <span className="text-muted font-semibold">({ownCount})</span></h2>
           {history.length === 0 ? <p className="text-muted">Nessuna presenza registrata.</p> : (
             <ul className="divide-y divide-black/5">
               {(showAllHist ? history : history.slice(0, 15)).map(h => (
@@ -106,9 +108,11 @@ export default function StudentDetail() {
                       <div className="font-semibold">{fmtDate(h.training.date)} · {trainingTitle(h.training)}</div>
                       <div className="text-sm text-muted">{sectionLabel[h.training.section]}</div>
                     </div>
-                    <span className={`chip ${h.kind === 'pacchetto' ? 'bg-brand-soft text-brand' : 'bg-black/5'}`}>
-                      {h.kind === 'pacchetto' ? 'Pacchetto' : `${euro(Number(h.amount))} ${h.method === 'carta' ? 'carta' : 'contanti'}`}
-                    </span>
+                    {h.student_id !== id
+                      ? <span className="chip bg-amber-100 text-amber-900 text-right max-w-[50%] whitespace-normal">Usato da {nameOf(h.student_id)}</span>
+                      : <span className={`chip ${h.kind === 'pacchetto' ? 'bg-brand-soft text-brand' : 'bg-black/5'}`}>
+                      {h.kind !== 'pacchetto' ? `${euro(Number(h.amount))} ${h.method === 'carta' ? 'carta' : 'contanti'}` : h.package_owner_id && h.package_owner_id !== id ? `Pacchetto di ${nameOf(h.package_owner_id)}` : 'Pacchetto'}
+                    </span>}
                   </Link>
                 </li>
               ))}
