@@ -26,5 +26,6 @@ export interface Api {
   addSeason(s: Season): Promise<void>
   deleteSeason(label: string): Promise<void>
   studentMemberships(studentId: string): Promise<Membership[]>
+  dumpAll(): Promise<import('./backup').BackupData>
   membershipsPaidInRange(from: string, to: string): Promise<(Membership & { student_name: string })[]>
 }

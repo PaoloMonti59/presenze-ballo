@@ -83,6 +83,14 @@ export function supabaseApi(): Api {
     addSeason: async s => { ok(await sb.from('seasons').insert(s)) },
     deleteSeason: async label => { ok(await sb.from('seasons').delete().eq('label', label)) },
     studentMemberships: async sid => ok(await sb.from('memberships').select('*').eq('student_id', sid)) ?? [],
+    dumpAll: async () => {
+      const t = (name: string, order: string, order2?: string) => all((a, b) => { let q = sb.from(name).select('*').order(order); if (order2) q = q.order(order2); return q.range(a, b) }) as Promise<any[]>
+      const [students, memberships, packages, trainings, attendances, seasons] = await Promise.all([
+        t('students', 'id'), t('memberships', 'student_id', 'season'), t('packages', 'id'), t('trainings', 'id'), t('attendances', 'id'),
+        t('seasons', 'label').catch(() => []),
+      ])
+      return { students, memberships, packages, trainings, attendances, seasons }
+    },
     membershipsPaidInRange: async (from, to) => {
       const rows = await all((a, b) => sb.from('memberships').select('*, student:students(name)').eq('quota_paid', true).gte('quota_date', from).lte('quota_date', to).range(a, b))
       return (rows as any[]).map(r => ({ ...r, student_name: r.student?.name ?? '' }))

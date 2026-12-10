@@ -82,6 +82,7 @@ export function demoApi(): Api {
     addSeason: async s => { db.seasons = [...(db.seasons ?? []), s].sort((a, b) => a.start_date.localeCompare(b.start_date)); commit(); await wait(0) },
     deleteSeason: async label => { db.seasons = (db.seasons ?? []).filter(x => x.label !== label); commit(); await wait(0) },
     studentMemberships: sid => wait(db.memberships.filter(m => m.student_id === sid)),
+    dumpAll: () => wait({ students: db.students, memberships: db.memberships, packages: db.packages, trainings: db.trainings, attendances: db.attendances, seasons: db.seasons ?? [] }),
     membershipsPaidInRange: (from, to) => wait(db.memberships.filter(m => m.quota_paid && m.quota_date && m.quota_date >= from && m.quota_date <= to).map(m => ({ ...m, student_name: sname(m.student_id) }))),
   }
 }

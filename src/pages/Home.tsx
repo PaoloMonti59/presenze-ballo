@@ -6,6 +6,7 @@ import { sectionLabel, todayISO, fmtDay, slotLabel, addDays } from '../lib/forma
 import type { Section, Training } from '../lib/types'
 import { ICalendar, IUsers, IAlert, IRight, ISettings, IPlay, IBadge, IDone } from '../components/Icons'
 import { Spinner } from '../components/ui'
+import BackupButton from '../components/BackupButton'
 
 const SECTIONS: Section[] = ['bg', 'folk']
 
@@ -37,7 +38,10 @@ export default function Home() {
             <p className="text-muted font-semibold first-letter:uppercase">{fmtDay(todayISO())}</p>
             <h1 className="text-3xl font-extrabold">Gestione tesserati</h1>
           </div>
-          <Link to="/impostazioni" className="p-3 rounded-xl bg-black/5" aria-label="Account"><ISettings /></Link>
+          <div className="flex items-center gap-2">
+            <BackupButton />
+            <Link to="/impostazioni" className="p-3 rounded-xl bg-black/5" aria-label="Account"><ISettings /></Link>
+          </div>
         </div>
         {SECTIONS.map(s => {
           const st = stats(s)
