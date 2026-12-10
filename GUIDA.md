@@ -5,6 +5,8 @@ Apri https://paolomonti59.github.io/presenze-ballo/ ed entra con email e passwor
 ## Home
 Titolo **Gestione tesserati**. Per **Balli di gruppo** (ottanio, blu-verde) e **Folk romagnolo** (verde salvia) ci sono 5 riquadri: Gestione corsisti, numero di Tesserati, numero di Avvisi, Allenamenti svolti nella stagione e Avvia allenamento. Sotto, i **prossimi 3 allenamenti** (oggi, domani, ...): tocca per segnare le presenze. Gli altri sono in Allenamenti. In fondo c'è **Contabilità**.
 
+In alto a destra, accanto all'ingranaggio, il **dischetto** fa un **backup**: crea due file nuovi con data e ora nel nome (es. `backup-10-12-2026-ore-18.30.xlsx` e `.json`) e li salva nella cartella Google Drive "Backup-App Presenza Ballo". I backup vecchi restano. La prima volta chiede di accedere con l'account Google proprietario della cartella. Se Google non risponde, i file vengono scaricati sul dispositivo. L'Excel serve per consultare i dati; il JSON serve per il ripristino.
+
 ## Allenamenti e presenze
 1. Sezione → **Allenamenti** → **Nuovo**: scegli data e fascia (mattina, pomeriggio, sera). Se fai due lezioni nella stessa fascia, dai a ognuna un **nome del gruppo** diverso (es. Principianti, Avanzati).
 2. Nella schermata presenze:
@@ -33,6 +35,7 @@ Scegli un giorno o un periodo: vedi i movimenti (pacchetti, ingressi singoli, qu
 - Cambia password, esci.
 - **Aspetto**: Chiaro, Scuro (modalità scura) o Automatico (segue il telefono). La scelta vale per il dispositivo che stai usando.
 - **Stagione sportiva**: a fine stagione scegli la data di inizio della nuova e premi **Azzera le tessere** (serve la password). Da quella data tutti risultano non tesserati; lo storico resta.
+- **Ripristina da backup**: scarica dalla cartella dei backup il file `.json` che ti serve, sceglilo qui, controlla i numeri e conferma con la password. Tutti i dati tornano com'erano al momento del backup. Prima di iniziare l'app scarica una copia dei dati di adesso (`prima-del-ripristino-...json`).
 
 ## Colori e font
 Si cambiano nel blocco TEMA di `src/index.css` (sotto c'è anche il blocco MODALITÀ SCURA).

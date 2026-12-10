@@ -4,6 +4,7 @@ import { toast } from '../components/ui'
 import { useStore } from '../lib/store'
 import { api } from '../lib'
 import { Confirm, Segmented, Sheet } from '../components/ui'
+import RestoreBackup from '../components/RestoreBackup'
 import { getTheme, setTheme, type Theme } from '../lib/theme'
 import { fmtDate, nextSeasonLabel, todayISO } from '../lib/format'
 
@@ -91,6 +92,7 @@ export default function Settings() {
       <Confirm open={cancel} onClose={() => setCancel(false)} title="Annullare la nuova stagione?" confirmLabel="Annulla programmazione"
         text="La stagione in corso continua e le tessere restano valide."
         onConfirm={async () => { await api.deleteSeason(upcoming!.label); await refresh(); toast('Programmazione annullata') }} />
+      <RestoreBackup />
       {!isDemo && (
         <section className="card p-4 space-y-3">
           <h2 className="text-lg font-bold">Cambia password</h2>

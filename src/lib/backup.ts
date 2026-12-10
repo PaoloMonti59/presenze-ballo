@@ -144,3 +144,23 @@ export async function runBackup(onStep: (s: Step, info?: string) => void): Promi
   onStep('scaricato', driveError || (driveEnabled ? '' : 'Google Drive non ancora collegato'))
   return { name, where: 'download' }
 }
+
+// ---------- Ripristino ----------
+export interface ParsedBackup { createdAt: string; data: BackupData }
+export async function readBackupFile(file: File): Promise<ParsedBackup> {
+  let j: any
+  try { j = JSON.parse(await file.text()) } catch { throw new Error('il file non è un backup valido (scegli il file .json, non l\'Excel)') }
+  const t = j?.tabelle
+  if (j?.app !== 'presenze-ballo' || !t || !Array.isArray(t.students) || !Array.isArray(t.attendances)) throw new Error('questo file non è un backup dell\'app presenze')
+  const arr = (x: unknown) => Array.isArray(x) ? x : []
+  return {
+    createdAt: String(j.creato_il ?? ''),
+    data: { students: t.students, memberships: arr(t.memberships), packages: arr(t.packages), trainings: arr(t.trainings), attendances: t.attendances, seasons: arr(t.seasons) },
+  }
+}
+
+/** Copia di sicurezza dei dati attuali, scaricata sul dispositivo prima di ripristinare. */
+export async function safetyCopy() {
+  const data = await api.dumpAll()
+  download(buildJson(data), backupName().replace('backup-', 'prima-del-ripristino-') + '.json')
+}

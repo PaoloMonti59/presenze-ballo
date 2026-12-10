@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Api } from './api'
 import type { Student, Training, Tx } from './types'
+import type { BackupData } from './backup'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -23,7 +24,7 @@ async function all<T>(build: (from: number, to: number) => PromiseLike<{ data: T
 
 export function supabaseApi(): Api {
   const sb = supabase!
-  return {
+  const base: Omit<Api, 'dumpAll' | 'restoreAll' | 'membershipsPaidInRange'> = {
     listStudents: () => all((a, b) => sb.from('students').select('*').order('name').range(a, b)),
     getStudent: async id => ok(await sb.from('students').select('*').eq('id', id).maybeSingle()),
     saveStudent: async s => ok(await sb.from('students').upsert(s).select().single()) as Student,
@@ -83,13 +84,48 @@ export function supabaseApi(): Api {
     addSeason: async s => { ok(await sb.from('seasons').insert(s)) },
     deleteSeason: async label => { ok(await sb.from('seasons').delete().eq('label', label)) },
     studentMemberships: async sid => ok(await sb.from('memberships').select('*').eq('student_id', sid)) ?? [],
-    dumpAll: async () => {
+  }
+  async function this_dump(): Promise<BackupData> {
       const t = (name: string, order: string, order2?: string) => all((a, b) => { let q = sb.from(name).select('*').order(order); if (order2) q = q.order(order2); return q.range(a, b) }) as Promise<any[]>
       const [students, memberships, packages, trainings, attendances, seasons] = await Promise.all([
         t('students', 'id'), t('memberships', 'student_id', 'season'), t('packages', 'id'), t('trainings', 'id'), t('attendances', 'id'),
         t('seasons', 'label').catch(() => []),
       ])
       return { students, memberships, packages, trainings, attendances, seasons }
+  }
+  return {
+    ...base,
+    dumpAll: this_dump,
+    restoreAll: async (d, say = () => {}) => {
+      // 1) riscrive i dati del backup (aggiunge quelli mancanti, corregge quelli cambiati)
+      // 2) poi elimina quello che nel backup non c'era. Se si interrompe a metà non si perde nulla.
+      const cur = await this_dump()
+      const up = async (table: string, rows: any[], onConflict = 'id') => {
+        for (let i = 0; i < rows.length; i += 500) ok(await sb.from(table).upsert(rows.slice(i, i + 500), { onConflict }))
+      }
+      const del = async (table: string, ids: string[]) => {
+        for (let i = 0; i < ids.length; i += 100) ok(await sb.from(table).delete().in('id', ids.slice(i, i + 100)))
+      }
+      const extra = <T extends { id: string }>(now: T[], keep: T[]) => { const k = new Set(keep.map(x => x.id)); return now.filter(x => !k.has(x.id)).map(x => x.id) }
+      say('Corsisti'); await up('students', d.students)
+      say('Stagioni'); if (d.seasons.length) await up('seasons', d.seasons, 'label')
+      say('Tessere'); await up('memberships', d.memberships, 'student_id,season')
+      say('Pacchetti'); await up('packages', d.packages)
+      say('Allenamenti'); await up('trainings', d.trainings)
+      say('Presenze')
+      const keepAtt = new Set(d.attendances.map(a => a.training_id + a.student_id))
+      const attIds = new Set(d.attendances.map(a => a.id))
+      await del('attendances', cur.attendances.filter(a => !attIds.has(a.id) && keepAtt.has(a.training_id + a.student_id)).map(a => a.id))
+      await up('attendances', d.attendances)
+      say('Pulizia')
+      await del('attendances', extra(cur.attendances, d.attendances))
+      await del('packages', extra(cur.packages, d.packages))
+      await del('trainings', extra(cur.trainings, d.trainings))
+      const km = new Set(d.memberships.map(m => m.student_id + '|' + m.season))
+      for (const m of cur.memberships) if (!km.has(m.student_id + '|' + m.season)) ok(await sb.from('memberships').delete().eq('student_id', m.student_id).eq('season', m.season))
+      const ks = new Set(d.seasons.map(x => x.label))
+      if (d.seasons.length) for (const x of cur.seasons) if (!ks.has(x.label)) ok(await sb.from('seasons').delete().eq('label', x.label))
+      await del('students', extra(cur.students, d.students))
     },
     membershipsPaidInRange: async (from, to) => {
       const rows = await all((a, b) => sb.from('memberships').select('*, student:students(name)').eq('quota_paid', true).gte('quota_date', from).lte('quota_date', to).range(a, b))
